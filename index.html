@@ -139,6 +139,19 @@ dialog::backdrop{background:var(--ml-backdrop)}
 .stack{display:flex;flex-direction:column;gap:8px;margin:6px 0 8px}
 .btn.danger.strong{border-color:var(--danger)}
 .tools .spacer{flex:1}
+.ichip{display:inline-grid;place-items:center;min-width:44px}
+.ichip svg{width:18px;height:18px}
+.dhint{margin:6px 2px 0}
+.over{color:var(--danger)}
+.strip{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;margin:10px 0;padding:10px 14px;background:var(--surface);border:1px solid var(--ring);border-radius:16px;text-align:left;font-size:15px}
+.strip span{flex:1}
+.strip svg{width:18px;height:18px;color:var(--ink2)}
+.kindseg{margin-bottom:12px}
+.sheetchips{margin:0 0 8px}
+.repevery{gap:10px;margin-top:10px}
+.repevery .inp{width:72px;flex:none}
+.wkdays{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 0}
+.wkdays .mini{min-width:40px;padding:7px 0}
 </style>
 </head>
 <body>
@@ -177,6 +190,7 @@ dialog::backdrop{background:var(--ml-backdrop)}
   <div class="dlg">
     <div class="dlghead"><h2 id="nameTitle">New list</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dlgbody">
+      <div class="seg kindseg" id="kindSeg" role="tablist" aria-label="Kind of list" hidden><button type="button" role="tab" data-k="check">Checklist</button><button type="button" role="tab" data-k="todo">To-do</button></div>
       <input class="inp" id="nameIn" aria-label="List name" maxlength="80" enterkeyhint="done" autocomplete="off">
       <div class="err" id="nameErr" role="alert"></div>
     </div>
@@ -196,6 +210,31 @@ dialog::backdrop{background:var(--ml-backdrop)}
     <div class="dlghead"><h2 id="itemHead">Item</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dlgbody">
       <div class="field"><label for="itTitle">Name</label><input class="inp" id="itTitle" maxlength="120" enterkeyhint="done" autocomplete="off"><div class="err" id="itErr" role="alert"></div></div>
+      <div id="todoFields" hidden>
+        <div class="field"><span class="flabel" id="itDueLbl">Date</span>
+          <div class="sugg sheetchips" id="itDchips"><button type="button" class="mini" data-sd="today">Today</button><button type="button" class="mini" data-sd="tomorrow">Tomorrow</button><button type="button" class="mini" data-sd="weekend">Weekend</button></div>
+          <div class="row2"><input type="date" class="inp" id="itDue" aria-labelledby="itDueLbl"><button type="button" class="btn" id="itDueClear">No date</button></div></div>
+        <div class="field"><label for="itTime">Time</label>
+          <div class="row2"><input type="time" class="inp" id="itTime"><button type="button" class="btn" id="itTimeClear">No time</button></div></div>
+        <div class="field"><span class="flabel">Repeat</span>
+          <div class="chips" id="repChips" role="radiogroup" aria-label="Repeat">
+            <input type="radio" name="rep" id="rep-" value="" checked><label for="rep-">Never</label>
+            <input type="radio" name="rep" id="rep-d" value="d"><label for="rep-d">Daily</label>
+            <input type="radio" name="rep" id="rep-w" value="w"><label for="rep-w">Weekly</label>
+            <input type="radio" name="rep" id="rep-m" value="m"><label for="rep-m">Monthly</label>
+            <input type="radio" name="rep" id="rep-y" value="y"><label for="rep-y">Yearly</label>
+          </div>
+          <div class="hint" id="repNewer" hidden></div>
+          <div id="repMore" hidden>
+            <div class="row2 repevery"><label for="repEvery">Every</label><input type="number" class="inp" id="repEvery" inputmode="numeric" min="1" max="99" value="1"><span id="repUnit">weeks</span></div>
+            <div class="wkdays" id="wkdays" role="group" aria-label="On these days"></div>
+            <div class="field"><span class="flabel">Count from</span><div class="seg" id="repFrom" role="tablist" aria-label="Count from"><button type="button" role="tab" data-f="due">Due date</button><button type="button" role="tab" data-f="done">When done</button></div></div>
+            <div class="hint" id="repHint"></div>
+          </div>
+          <div class="err" id="repErr" role="alert"></div>
+        </div>
+        <div class="hint" id="itLog" hidden></div>
+      </div>
       <div class="field"><label for="itNote">Note (optional)</label><input class="inp" id="itNote" maxlength="200" enterkeyhint="done" autocomplete="off"></div>
     </div>
     <div class="dlgfoot"><button type="button" class="btn danger" id="itDelete">Delete</button><span class="spacer"></span><button type="button" class="btn primary" id="itSave">Save</button></div>
@@ -223,7 +262,7 @@ dialog::backdrop{background:var(--ml-backdrop)}
 <script>
 'use strict';
 /* ===== [app] config ===== */
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
 const APP = {
   id: 'lists', name: 'Lists',            // file app tag, picker id, localStorage prefix
   db: 'lists',                           // IndexedDB name; never change after the first publish
@@ -299,7 +338,7 @@ function remove(map, id) {
 }
 
 /* ===== [app] model (pure helpers on S, no DOM) ===== */
-const KNOWN = ['check'];                     // list kinds this build can open; 03 adds 'todo', 04 'media'
+const KNOWN = ['check', 'todo'];             // list kinds this build can open; 04 adds 'media'
 const NEWER = `Needs a newer version of ${APP.name}`;   // shown for a list of a kind not in KNOWN
 const norm = s => String(s ?? '').trim().replace(/\s+/g, ' ');
 const tkey = s => norm(s).toLowerCase();     // titles match case- and space-insensitively
@@ -310,6 +349,17 @@ const allLists = () => live('lists').sort(byOrder);
 // Items of a deleted or unknown list are never shown: deleting a list tombstones only the list.
 const itemsOf = id => listOf(id) ? live('items').filter(i => i.list === id).sort(byOrder) : [];
 const isOpen = i => i.done == null;
+const isTodo = it => (S.lists[it.list] || {}).kind === 'todo';
+const todoLists = () => allLists().filter(l => l.kind === 'todo');
+// Overdue and Today counts of one to-do list, or of all of them.
+function dueCounts(listId) {
+  const T = todayStr(), c = {over: 0, today: 0};
+  for (const l of listId ? [listOf(listId)] : todoLists()) for (const i of itemsOf(l.id)) {
+    if (!isOpen(i) || !i.due) continue;
+    if (i.due < T) c.over++; else if (i.due === T) c.today++;
+  }
+  return c;
+}
 // A fractional order between two neighbours (null = no neighbour), so a move writes one record.
 function between(a, b) {
   if (a == null && b == null) return 1;
@@ -356,10 +406,103 @@ function suggestions(q, listId, max = 8) {
   return out.sort((a, b) => a.rank - b.rank || b.n - a.n || b.last - a.last || a.label.localeCompare(b.label)).slice(0, max);
 }
 
-/* ===== [app] home (renderHome is the render entry point for both screens) ===== */
+/* ===== [app] dates and repeats (pure, no DOM) ===== */
+// Dates are local 'YYYY-MM-DD' strings. Arithmetic runs on day numbers from Date.UTC, so a DST switch
+// can't shift a date.
+const DAY = 864e5;
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DOW_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const UNITS = {d: ['Daily', 'days'], w: ['Weekly', 'weeks'], m: ['Monthly', 'months'], y: ['Yearly', 'years']};  // chip name, plural
+const knownUnit = u => Object.hasOwn(UNITS, u);
+const MAX_EVERY = 99;                                    // the sheet's limit for "every"
+const okEvery = n => Number.isInteger(n) && n >= 1 && n <= MAX_EVERY;
+const DONE_DAYS = 30;                                    // Done shows tasks completed in the last 30 days
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const ymd = s => s.split('-').map(Number);
+const dnum = s => { const [y, m, d] = ymd(s); return Date.UTC(y, m - 1, d) / DAY; };
+const dstr = n => { const d = new Date(n * DAY); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
+const addDays = (s, n) => dstr(dnum(s) + n);
+const dowOf = n => ((new Date(n * DAY).getUTCDay() + 6) % 7) + 1;   // ISO weekday of a day number, 1 = Monday
+const isoDow = s => dowOf(dnum(s));
+const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();  // m = 1…12
+const clampDay = (y, m, d) => Math.min(d, lastDay(y, m));
+// s plus n months, on `day` (default s's day), clamped to the month's last day.
+function addMonths(s, n, day) {
+  const [y, m, d] = ymd(s), t = y * 12 + (m - 1) + n, Y = Math.floor(t / 12), M = t - Y * 12 + 1;
+  return `${Y}-${pad(M)}-${pad(clampDay(Y, M, day || d))}`;
+}
+const localDay = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+// The next Saturday after T (on a Saturday: the one after).
+function weekendDate(T) { let k = 6 - isoDow(T); if (k <= 0) k += 7; return addDays(T, k); }
+function dateLabel(s, T) {
+  if (s === T) return 'Today';
+  if (s === addDays(T, 1)) return 'Tomorrow';
+  if (s === addDays(T, -1)) return 'Yesterday';
+  const [y, m, d] = ymd(s);
+  return `${DOW[isoDow(s) - 1]} ${d} ${MON[m - 1]}${y !== ymd(T)[0] ? ` ${y}` : ''}`;
+}
+const inText = l => /^(Today|Tomorrow|Yesterday)$/.test(l) ? l.toLowerCase() : l;   // "due tomorrow"
+const repEvery = rep => Math.max(1, Math.floor(rep.every) || 1);
+function repLabel(rep) {
+  if (!rep) return '';
+  if (!knownUnit(rep.unit)) return '';
+  const n = repEvery(rep), u = UNITS[rep.unit];
+  let t = n === 1 ? u[0] : `Every ${n} ${u[1]}`;
+  if (rep.unit === 'w' && rep.from !== 'done' && rep.days && rep.days.length) t += ` on ${rep.days.map(d => DOW[d - 1]).join(', ')}`;
+  return rep.from === 'done' ? `${t} after done` : t;
+}
+// The due date after completing on T. From 'done': T plus the interval. From 'due': the first date of the
+// series after both `due` and T, so missed dates are skipped and an early completion moves on. Monthly and
+// yearly keep `rep.day` (the 31st comes back after February). Null for a unit this build doesn't know.
+function nextDue(rep, due, T) {
+  const n = repEvery(rep), u = rep.unit;
+  if (!knownUnit(u)) return null;
+  if (rep.from === 'done') return u === 'd' ? addDays(T, n) : u === 'w' ? addDays(T, 7 * n) : addMonths(T, u === 'm' ? n : 12 * n);
+  const base = Math.max(dnum(due), dnum(T)), d0 = dnum(due);
+  if (u === 'd') return dstr(d0 + (Math.floor((base - d0) / n) + 1) * n);
+  if (u === 'w') {
+    const days = rep.days && rep.days.length ? rep.days : [isoDow(due)], w0 = d0 - (dowOf(d0) - 1);
+    for (let x = base + 1; ; x++) if (days.includes(dowOf(x)) && ((x - (dowOf(x) - 1) - w0) / 7) % n === 0) return dstr(x);
+  }
+  const step = u === 'm' ? n : 12 * n, day = rep.day || ymd(due)[2];
+  for (let k = 1; ; k++) { const c = addMonths(due, k * step, day); if (dnum(c) > base) return c; }
+}
+// The first date of a new repeat that has no date yet: the first chosen weekday on or after T for weekly
+// from the due date, else T.
+function firstOn(rep, T) {
+  if (rep.unit !== 'w' || rep.from === 'done' || !rep.days || !rep.days.length) return T;
+  let x = dnum(T); while (!rep.days.includes(dowOf(x))) x++;
+  return dstr(x);
+}
+const presetDate = (m, T) => m === 'today' ? T : m === 'tomorrow' ? addDays(T, 1) : weekendDate(T);
+// Sections of a to-do list by date only (a time earlier than now still counts as Today); Done holds the
+// last DONE_DAYS days, latest first.
+function todoSections(items, T, now = Date.now()) {
+  const s = {over: [], today: [], up: [], nodate: [], done: []};
+  for (const i of items) {
+    if (!isOpen(i)) { if (now - i.done < DONE_DAYS * DAY) s.done.push(i); continue; }
+    const d = i.due || '';
+    (!d ? s.nodate : d < T ? s.over : d === T ? s.today : s.up).push(i);
+  }
+  const byTime = (a, b) => (a.time || '') === (b.time || '') ? 0 : !a.time ? -1 : !b.time ? 1 : a.time < b.time ? -1 : 1;
+  const byDue = (a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0;
+  s.over.sort((a, b) => byDue(a, b) || byTime(a, b) || byOrder(a, b));
+  s.up.sort((a, b) => byDue(a, b) || byTime(a, b) || byOrder(a, b));
+  s.today.sort((a, b) => byTime(a, b) || byOrder(a, b));
+  s.nodate.sort(byOrder);
+  s.done.sort((a, b) => b.done - a.done);
+  return s;
+}
+
+/* ===== [app] home (renderHome is the render entry point for every screen) ===== */
 const view = $('#view');
-let cur = (history.state && history.state.scr) || null;   // open list id, null = Home
+const DUE = '~due';                                        // the Due screen's id in history (never a list id)
+let cur = (history.state && history.state.scr) || null;   // open list id, DUE, or null = Home
 let built = null;                                          // list whose add box is in the DOM
+let renderedDay = null;                                    // the day the last render was for (day rollover)
+// "Add task" shortcut (manifest ./?add=task): handled on the first render, when the stored state is loaded.
+let shortcut = new URLSearchParams(location.search).get('add') === 'task';
+let addSel = {mode: null, date: '', time: ''};             // the to-do add bar's date chips: today | tomorrow | weekend | pick
 let dragging = null, pendingRender = false;
 // After a reload with a sheet open the sheet is gone but its history entry is not. The first render (boot,
 // with the stored state loaded) drops it, so the first Back counts and the open list is known by then.
@@ -367,37 +510,99 @@ let dropSheetEntry = !!(history.state && history.state.dlg);
 const SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const SVG_GRIP = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 const SVG_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+const SVG_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
+const SVG_CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const grip = name => `<button type="button" class="grip" aria-label="Move ${esc(name)}">${SVG_GRIP}</button>`;
 function renderHome() {
   if (dropSheetEntry) { dropSheetEntry = false; history.back(); }
+  if (shortcut) { shortcut = false; openShortcut(); }
   if (dragging) { pendingRender = true; return; }
-  if (cur && !listOf(cur)) {           // deleted here or by a merge: back to Home
+  if (cur && cur !== DUE && !listOf(cur)) {   // deleted here or by a merge: back to Home
     cur = null;
     const st = history.state; if (st && st.scr && !st.dlg) history.back();
   }
-  const l = listOf(cur);
-  $('#backBtn').hidden = !l; $('#listMenuBtn').hidden = !l; $('#settingsBtn').hidden = !!l; $('#newListBtn').hidden = !!l;
-  $('#appTitle').textContent = l ? l.name : APP.name;
-  if (!l) { built = null; view.innerHTML = homeHtml(); return; }
-  // The add box is built once per list, so its text, focus and the open keyboard survive every render.
+  renderedDay = todayStr();
+  const due = cur === DUE, l = due ? null : listOf(cur);
+  $('#backBtn').hidden = !cur; $('#listMenuBtn').hidden = !l; $('#settingsBtn').hidden = !!cur; $('#newListBtn').hidden = !!cur;
+  $('#appTitle').textContent = due ? 'Due' : l ? l.name : APP.name;
+  if (!cur) { built = null; view.innerHTML = homeHtml(); return; }
+  if (due) { built = null; view.innerHTML = dueHtml(); return; }
+  // The add bar is built once per list, so its text, focus and the open keyboard survive every render.
   if (built !== cur || !$('#addIn')) {
-    view.innerHTML = `<div class="addbar"><input class="inp" id="addIn" placeholder="Add an item" aria-label="Add an item" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences"><div class="sugg" id="sugg" hidden></div></div><div id="listBody"></div>`;
+    view.innerHTML = `<div class="addbar">${l.kind === 'todo' ? todoBar() : `<input class="inp" id="addIn" placeholder="Add an item" aria-label="Add an item" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences"><div class="sugg" id="sugg" hidden></div>`}</div><div id="listBody"></div>`;
     built = cur;
+    if (l.kind === 'todo') addSel = {mode: null, date: '', time: ''};
   }
-  $('#listBody').innerHTML = listHtml(l);
-  if (document.activeElement === $('#addIn')) showSugg();
+  $('#listBody').innerHTML = l.kind === 'todo' ? todoHtml(l) : listHtml(l);
+  if (l.kind === 'todo') refreshDchips();
+  else if (document.activeElement === $('#addIn')) showSugg();
 }
+const todoBar = () => `<input class="inp" id="addIn" placeholder="Add a task" aria-label="Add a task" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences">
+  <div class="sugg" id="dchips"><button type="button" class="mini" data-d="today">Today</button><button type="button" class="mini" data-d="tomorrow">Tomorrow</button><button type="button" class="mini" data-d="weekend">Weekend</button><button type="button" class="mini ichip" data-d="pick" aria-label="Pick a date"></button><button type="button" class="mini ichip" data-d="time" aria-label="Add a time"></button></div>
+  <div class="hint dhint" id="dhint" hidden></div>
+  <input type="date" class="sr" id="addDate" tabindex="-1" aria-hidden="true"><input type="time" class="sr" id="addTime" tabindex="-1" aria-hidden="true">`;
+const selDate = T => addSel.mode === 'pick' ? addSel.date : addSel.mode ? presetDate(addSel.mode, T) : '';
+function refreshDchips() {
+  const box = $('#dchips'), T = todayStr(), d = selDate(T);
+  $$('[data-d]', box).forEach(b => b.setAttribute('aria-pressed', b.dataset.d === 'time' ? !!addSel.time : addSel.mode === b.dataset.d));
+  $('[data-d="pick"]', box).innerHTML = addSel.mode === 'pick' ? esc(dateLabel(d, T)) : SVG_CAL;
+  $('[data-d="time"]', box).innerHTML = addSel.time ? esc(addSel.time) : SVG_CLOCK;
+  const h = $('#dhint'); h.textContent = d ? `Due ${inText(dateLabel(d, T))}${addSel.time ? ` · ${addSel.time}` : ''}` : ''; h.hidden = !d;
+}
+// "2 overdue · 1 today" with the overdue part in red, parts with zero left out; '' when both are zero.
+const dueText = c => [c.over ? `<span class="over">${c.over} overdue</span>` : '', c.today ? `${c.today} today` : ''].filter(Boolean).join(' · ');
 function homeHtml() {
   const ls = allLists();
-  if (!ls.length) return `${syncWarning()}<div class="empty"><b>No lists yet</b>Tap + to start a checklist.</div>`;
-  return `${syncWarning()}<ul class="rows" id="homeRows" aria-label="Lists">${ls.map(l => {
+  if (!ls.length) return `${syncWarning()}<div class="empty"><b>No lists yet</b>Tap + to start a list.</div>`;
+  const all = dueText(dueCounts());
+  const strip = all ? `<button type="button" class="strip" data-do="due" aria-label="Due: ${esc(plain(all))}"><span>${all}</span>${SVG_CHEV}</button>` : '';
+  return `${syncWarning()}${strip}<ul class="rows" id="homeRows" aria-label="Lists">${ls.map(l => {
     const ok = KNOWN.includes(l.kind);
     let sub = NEWER;
-    if (ok) { const its = itemsOf(l.id), n = its.filter(isOpen).length; sub = !its.length ? 'Empty' : n ? `${n} to get` : 'All got'; }
+    if (ok) {
+      const its = itemsOf(l.id), n = its.filter(isOpen).length;
+      if (l.kind === 'todo') sub = dueText(dueCounts(l.id)) || (n ? `${n} to do` : its.length ? 'All done' : 'Empty');
+      else sub = !its.length ? 'Empty' : n ? `${n} to get` : 'All got';
+    }
     return `<li class="lrow${ok ? '' : ' muted'}" data-id="${esc(l.id)}"><button type="button" class="rmain" data-do="open"><span class="rtext"><b>${esc(l.name)}</b><small>${sub}</small></span></button>${grip(l.name)}</li>`;
   }).join('')}</ul>`;
 }
 const itemRow = (i, open) => `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${!open}"><span class="tick">${SVG_CHECK}</span><span class="rtext"><b>${esc(i.title)}</b>${i.note ? `<small>${esc(i.note)}</small>` : ''}</span></button>${open ? grip(i.title) : ''}</li>`;
+// A to-do row's second line: date (red when overdue; left out in Today), time, repeat rule, note; on the
+// Due screen the list name first.
+function todoRow(i, T, {grip: g = false, list = false, date = true} = {}) {
+  const open = isOpen(i), parts = [];
+  if (list) parts.push(esc(S.lists[i.list].name));
+  if (open && date && i.due) parts.push(i.due < T ? `<span class="over">${esc(dateLabel(i.due, T))}</span>` : esc(dateLabel(i.due, T)));
+  if (open && i.time) parts.push(esc(i.time));
+  if (i.rep && repLabel(i.rep)) parts.push(`↻ ${esc(repLabel(i.rep))}`);
+  if (i.note) parts.push(esc(i.note));
+  return `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${!open}"><span class="tick">${SVG_CHECK}</span><span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span></button>${g ? grip(i.title) : ''}</li>`;
+}
+const section = (title, id, rows) => rows ? `<div class="section">${title}</div><ul class="rows" id="${id}" aria-label="${title}">${rows}</ul>` : '';
+function todoHtml(l) {
+  const T = todayStr(), its = itemsOf(l.id), s = todoSections(its, T), open = s.over.length + s.today.length + s.up.length + s.nodate.length;
+  const doneOpen = !!(S.ui.got && S.ui.got[l.id]);
+  let h = syncWarning();
+  if (!its.length) h += '<div class="empty"><b>Nothing to do yet</b>Type above to add.</div>';
+  else if (!open) h += '<div class="empty"><b>All done.</b></div>';
+  h += section('Overdue', 'overRows', s.over.map(i => todoRow(i, T)).join(''));
+  h += section('Today', 'todayRows', s.today.map(i => todoRow(i, T, {date: false})).join(''));
+  h += section('Upcoming', 'upRows', s.up.map(i => todoRow(i, T)).join(''));
+  h += section('No date', 'nodateRows', s.nodate.map(i => todoRow(i, T, {grip: true})).join(''));
+  if (s.done.length) {
+    h += `<div class="gothead"><button type="button" class="gotbtn" data-do="got" aria-expanded="${doneOpen}">${SVG_CHEV}Done · ${s.done.length}</button></div>`;
+    if (doneOpen) h += `<ul class="rows" id="doneRows" aria-label="Done">${s.done.map(i => todoRow(i, T)).join('')}</ul>`;
+  }
+  return h;
+}
+// Overdue and Today across all to-do lists.
+function dueHtml() {
+  const T = todayStr(), s = todoSections(todoLists().flatMap(l => itemsOf(l.id)), T);
+  if (!s.over.length && !s.today.length) return `${syncWarning()}<div class="empty"><b>All clear</b>Nothing overdue or due today.</div>`;
+  return syncWarning() + section('Overdue', 'overRows', s.over.map(i => todoRow(i, T, {list: true})).join(''))
+    + section('Today', 'todayRows', s.today.map(i => todoRow(i, T, {list: true, date: false})).join(''));
+}
 function listHtml(l) {
   const its = itemsOf(l.id), open = its.filter(isOpen), got = its.filter(i => !isOpen(i));
   const gotOpen = !!(S.ui.got && S.ui.got[l.id]);
@@ -653,7 +858,18 @@ function openList(id) {
   history.pushState({scr: id}, ''); cur = id; render(); scrollTo(0, 0);
   if (!itemsOf(id).length) $('#addIn').focus();
 }
+function openDue() { history.pushState({scr: DUE}, ''); cur = DUE; render(); scrollTo(0, 0); }
+// Shortcut: the first to-do list in Home order with its add box focused; without one, the New list sheet
+// with To-do chosen. The query goes from the URL first, so a reload doesn't repeat it.
+function openShortcut() {
+  history.replaceState(null, '', location.pathname);
+  const t = todoLists()[0];
+  if (t) { history.pushState({scr: t.id}, ''); cur = t.id; setTimeout(() => { const a = $('#addIn'); if (a) a.focus(); }); }
+  else { cur = null; setTimeout(() => openName('new', 'todo')); }
+}
 addEventListener('popstate', () => { cur = (history.state && history.state.scr) || null; render(); });
+// After midnight Today, Overdue and the strip move on when the app comes back to the foreground.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && renderedDay && todayStr() !== renderedDay) render(); });
 // Closes a sheet and runs fn once its history entry is gone, so fn may push or replace entries safely.
 function closeThen(d, fn) {
   if (d.open && history.state && history.state.dlg === d.id) { addEventListener('popstate', () => fn(), {once: true}); closeDlg(d); }
@@ -667,13 +883,43 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--hdrh', $(
 /* ===== [app] checklist ===== */
 function tick(id) {
   const it = S.items[id]; if (!it || it.deleted) return;
+  if (isTodo(it)) { complete(id); return; }
   if (!isOpen(it)) { edit('items', id, {done: null}); return; }
   edit('items', id, {done: Date.now()});
   toast(`Got ${it.title}`, 'Undo', () => { if (S.items[id]) edit('items', id, {done: null}); });
 }
-// Adds a title to the open list. A title already open there is not added twice; a ticked one is unticked.
+// Completing a to-do: a one-off goes to Done; a repeating task moves `due` on and logs the completion, so
+// it never sits in Done. Undo of a repeat restores `due` and removes only its own log entry, so an entry
+// another device added meanwhile survives. In Done a tap reopens the task.
+function complete(id) {
+  const it = S.items[id];
+  if (!isOpen(it)) { edit('items', id, {done: null}); return; }
+  const live = () => S.items[id] && !S.items[id].deleted;
+  if (it.rep) {
+    const T = todayStr(), next = nextDue(it.rep, it.due || T, T);
+    if (!next) { toast(NEWER); return; }
+    const prev = it.due || '', ts = Date.now();
+    edit('items', id, {due: next, log: [...(it.log || []), ts]});
+    toast(`${it.title}: next ${inText(dateLabel(next, T))}`, 'Undo', () => {
+      if (!live()) return;
+      const log = [...(S.items[id].log || [])], k = log.lastIndexOf(ts);
+      if (k >= 0) log.splice(k, 1);
+      edit('items', id, {due: prev, log});
+    });
+    return;
+  }
+  edit('items', id, {done: Date.now()});
+  toast(`Done: ${it.title}`, 'Undo', () => { if (live()) edit('items', id, {done: null}); });
+}
+// Adds a title to the open list. To-do: a new task with the chosen date and time (duplicates allowed).
+// Checklist: a title already open there is not added twice; a ticked one is unticked.
 function addTitle(raw) {
-  const title = norm(raw); if (!title || !listOf(cur)) return false;
+  const title = norm(raw), l = listOf(cur); if (!title || !l) return false;
+  if (l.kind === 'todo') {
+    const first = itemsOf(cur).find(isOpen);
+    put('items', {list: cur, title, note: '', done: null, order: between(null, first ? first.order : null), due: selDate(todayStr()), time: addSel.time, rep: null, log: []});
+    return true;
+  }
   const k = tkey(title), its = itemsOf(cur);
   const same = its.find(i => isOpen(i) && tkey(i.title) === k) || its.find(i => tkey(i.title) === k);
   if (same && isOpen(same)) toast(`${same.title} is already on the list`);
@@ -704,6 +950,8 @@ view.addEventListener('contextmenu', e => {
 view.addEventListener('click', e => {
   const chip = e.target.closest('#sugg [data-label]');
   if (chip) { const inp = $('#addIn'); addTitle(chip.dataset.label); inp.value = ''; inp.focus(); showSugg(); return; }
+  const dc = e.target.closest('#dchips [data-d]');
+  if (dc) { dateChip(dc.dataset.d); return; }
   const b = e.target.closest('[data-do]'); if (!b || lpGuard) return;
   const li = b.closest('li'), id = li && li.dataset.id;
   const a = b.dataset.do;
@@ -711,9 +959,27 @@ view.addEventListener('click', e => {
   else if (a === 'tick') tick(id);
   else if (a === 'got') { (S.ui.got || (S.ui.got = {}))[cur] = !S.ui.got[cur]; save(); render(); }
   else if (a === 'uncheck') uncheckAll();
+  else if (a === 'due') openDue();
+});
+// Date chips: a preset is chosen or, when pressed, clears date and time; the calendar and clock open
+// Android's pickers (inside the tap, which showPicker needs); the time chip clears only the time.
+function openPicker(el) { try { el.showPicker(); } catch (e) { el.focus(); el.click(); } }
+function dateChip(k) {
+  if (k === 'time') { if (addSel.time) addSel.time = ''; else { openPicker($('#addTime')); return; } }
+  else if (addSel.mode === k) addSel = {mode: null, date: '', time: ''};
+  else if (k === 'pick') { openPicker($('#addDate')); return; }
+  else addSel = {...addSel, mode: k, date: ''};
+  refreshDchips();
+}
+view.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'addDate' && t.value) addSel = {...addSel, mode: 'pick', date: t.value};
+  else if (t.id === 'addTime' && t.value) addSel = {...addSel, time: t.value, mode: addSel.mode || 'today'};
+  else return;
+  t.value = ''; refreshDchips(); $('#addIn').focus();
 });
 // Chips keep the focus in the add box, so the keyboard stays open.
-['pointerdown', 'mousedown'].forEach(t => view.addEventListener(t, e => { if (e.target.closest('#sugg')) e.preventDefault(); }));
+['pointerdown', 'mousedown'].forEach(t => view.addEventListener(t, e => { if (e.target.closest('#sugg, #dchips')) e.preventDefault(); }));
 view.addEventListener('focusin', e => { if (e.target.id === 'addIn') showSugg(); });
 view.addEventListener('input', e => { if (e.target.id === 'addIn') showSugg(); });
 view.addEventListener('focusout', e => {
@@ -738,17 +1004,108 @@ view.addEventListener('keydown', e => {
 
 /* ===== [app] item sheet ===== */
 let itemId = null;
+// repLocked: the stored repeat has a unit this build doesn't know, so it is shown, not edited, and saved as
+// it is. repTouched: a repeat control was used; until then Save keeps the stored rule as it is.
+// daysTouched: a weekday was tapped (or the rule has its own days); until then the weekday follows the date.
+let repLocked = false, repTouched = false, daysTouched = false;
+$('#wkdays').innerHTML = DOW.map((d, k) => `<button type="button" class="mini" data-wd="${k + 1}" aria-label="${DOW_LONG[k]}" aria-pressed="false">${d[0]}</button>`).join('');
 function openItem(id) {
   const it = S.items[id]; if (!it || it.deleted) return;
-  itemId = id; $('#itTitle').value = it.title; $('#itNote').value = it.note || ''; $('#itErr').textContent = '';
+  itemId = id; $('#itTitle').value = it.title; $('#itNote').value = it.note || ''; $('#itErr').textContent = ''; $('#repErr').textContent = '';
+  const todo = isTodo(it);
+  $('#todoFields').hidden = !todo; $('#itemHead').textContent = todo ? 'Task' : 'Item';
+  if (todo) {
+    const rep = it.rep || null, T = todayStr();
+    repLocked = !!rep && !knownUnit(rep.unit); repTouched = false; daysTouched = !!(rep && rep.days && rep.days.length);
+    $('#itDue').value = it.due || ''; $('#itTime').value = it.time || '';
+    $('#repChips').hidden = repLocked; $('#repNewer').hidden = !repLocked; $('#repNewer').textContent = `${NEWER} to change this repeat.`;
+    $(`#rep-${rep && !repLocked ? rep.unit : ''}`).checked = true;
+    $('#repEvery').value = rep && !repLocked ? repEvery(rep) : 1;
+    setDays(daysTouched ? rep.days : [isoDow(it.due || T)]);
+    setFrom(rep && rep.from === 'done' ? 'done' : 'due');
+    const log = it.log || [];
+    if (log.length) { const l = dateLabel(localDay(Math.max(...log)), T); $('#itLog').textContent = `Done ${log.length} time${log.length > 1 ? 's' : ''}, last ${inText(l) !== l ? inText(l) : `on ${l}`}`; }
+    $('#itLog').hidden = !log.length;
+    repUi();
+  }
   openDlg($('#itemDlg'));
 }
+const repUnitSel = () => ($('#repChips input:checked') || {}).value || '';
+const repFromSel = () => $('#repFrom [aria-selected="true"]').dataset.f;
+function setFrom(f) { $$('#repFrom [data-f]').forEach(b => b.setAttribute('aria-selected', b.dataset.f === f)); }
+function setDays(days) { $$('#wkdays [data-wd]').forEach(b => b.setAttribute('aria-pressed', days.includes(+b.dataset.wd))); }
+// The repeat the sheet's controls describe (null for Never), on top of `old` so fields a newer build wrote
+// survive; `days` only for weekly from the due date, `day` is set by todoFields.
+function sheetRep(old) {
+  const unit = repUnitSel(); if (!unit) return null;
+  const rep = {...old, every: Number($('#repEvery').value), unit, from: repFromSel()};
+  delete rep.days; delete rep.day;
+  if (unit === 'w' && rep.from === 'due') {
+    rep.days = $$('#wkdays [aria-pressed="true"]').map(b => +b.dataset.wd).sort((a, b) => a - b);
+    if (!rep.days.length) rep.days = [isoDow($('#itDue').value || todayStr())];
+  }
+  return rep;
+}
+function repUi() {
+  const rep = repLocked ? null : sheetRep();
+  $('#repMore').hidden = !rep;
+  if (!rep) return;
+  $('#repUnit').textContent = UNITS[rep.unit][1];
+  $('#wkdays').hidden = !(rep.unit === 'w' && rep.from === 'due');
+  $('#repHint').textContent = okEvery(rep.every) ? `${repLabel(rep)}${rep.from === 'due' ? ', counted from the due date' : ''}` : '';
+}
+const touched = fn => e => { repTouched = true; fn(e); };
+$('#repChips').addEventListener('change', touched(repUi));
+$('#repEvery').addEventListener('input', touched(repUi));
+$('#repFrom').addEventListener('click', touched(e => { const b = e.target.closest('[data-f]'); if (b) { setFrom(b.dataset.f); repUi(); } }));
+$('#wkdays').addEventListener('click', touched(e => {
+  const b = e.target.closest('[data-wd]'); if (!b) return;
+  daysTouched = true; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); repUi();
+}));
+// A date change moves the default weekday along until a weekday is tapped.
+function dueChanged() { if (!daysTouched) setDays([isoDow($('#itDue').value || todayStr())]); repUi(); }
+['input', 'change'].forEach(t => $('#itDue').addEventListener(t, dueChanged));
+$('#itDchips').addEventListener('click', e => { const b = e.target.closest('[data-sd]'); if (b) { $('#itDue').value = presetDate(b.dataset.sd, todayStr()); dueChanged(); } });
+$('#itDueClear').addEventListener('click', () => { $('#itDue').value = ''; dueChanged(); });
+$('#itTimeClear').addEventListener('click', () => { $('#itTime').value = ''; });
+const canon = r => r ? JSON.stringify(Object.keys(r).sort().map(k => [k, r[k]])) : 'null';
+// The task fields to save, by the sheet's rules. The stored repeat is kept as it is unless a repeat control
+// or the date changed. A time without a date is today; a new repeat without a date starts on its first day
+// on or after today; weekly on chosen weekdays moves the date to the first of them; monthly and yearly
+// from the due date keep their day of the month (set again only when the date or the rule changes).
+// Returns null with the error shown when the repeat interval is invalid.
+function todoFields(it) {
+  const T = todayStr(), old = it.rep || null;
+  let due = $('#itDue').value || '';
+  const time = $('#itTime').value || '';
+  if (time && !due) due = T;
+  const rep = repLocked || (!repTouched && due === (it.due || '')) ? old : sheetRep(old);
+  if (rep && rep !== old) {
+    if (!okEvery(rep.every)) { $('#repErr').textContent = `Repeat every 1 to ${MAX_EVERY}.`; return null; }
+    if (!due) due = firstOn(rep, T);
+    if (rep.days && !rep.days.includes(isoDow(due))) { let x = dnum(due); while (!rep.days.includes(dowOf(x))) x++; due = dstr(x); }
+    if (rep.from === 'due' && (rep.unit === 'm' || rep.unit === 'y')) {
+      const keep = old && old.day && old.unit === rep.unit && old.from !== 'done' && (it.due || '') === due;
+      rep.day = keep ? old.day : ymd(due)[2];
+    }
+  }
+  return {due, time, rep};
+}
+// Writes only when a field changed. Saving a repeat on a completed task reopens it: a repeating task never
+// sits in Done.
 function saveItem() {
   if (!$('#itemDlg').open) return;
-  const title = norm($('#itTitle').value); if (!title) { $('#itErr').textContent = 'Give the item a name.'; return; }
-  const note = $('#itNote').value.trim(), it = S.items[itemId];
+  const it = S.items[itemId], todo = isTodo(it), title = norm($('#itTitle').value);
+  if (!title) { $('#itErr').textContent = `Give the ${todo ? 'task' : 'item'} a name.`; return; }
+  let f = {title, note: $('#itNote').value.trim()};
+  if (todo) {
+    const t = todoFields(it); if (!t) return;
+    f = {...f, ...t};
+    if (t.rep && !isOpen(it)) f.done = null;
+  }
   closeDlg($('#itemDlg'));
-  if (it && (it.title !== title || (it.note || '') !== note)) edit('items', itemId, {title, note});
+  const val = (r, k) => k === 'rep' ? canon(r.rep || null) : (r[k] ?? '');
+  if (Object.keys(f).some(k => val(f, k) !== val(it, k))) edit('items', itemId, f);
 }
 $('#itSave').addEventListener('click', saveItem);
 $('#itDelete').addEventListener('click', () => {
@@ -760,10 +1117,15 @@ $('#itDelete').addEventListener('click', () => {
 ['itTitle', 'itNote'].forEach(f => $('#' + f).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveItem(); } }));
 
 /* ===== [app] list sheets: new, rename, copy, menu, delete ===== */
-let nameMode = null;
-function openName(mode) {
+let nameMode = null, newKind = 'check';
+function setKind(k) { newKind = k; $$('#kindSeg [data-k]').forEach(b => b.setAttribute('aria-selected', b.dataset.k === k)); }
+$('#kindSeg').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) setKind(b.dataset.k); });
+// New list offers the kind (the one chosen last preselected, or `kind`); Rename and Copy keep the kind.
+function openName(mode, kind) {
   const l = listOf(cur); if (mode !== 'new' && !l) return;
   nameMode = mode;
+  $('#kindSeg').hidden = mode !== 'new';
+  if (mode === 'new') setKind(kind || S.ui.kind || 'check');
   $('#nameTitle').textContent = {new: 'New list', rename: 'Rename list', copy: 'Copy list'}[mode];
   $('#nameSave').textContent = {new: 'Create', rename: 'Save', copy: 'Copy'}[mode];
   const inp = $('#nameIn'); inp.value = mode === 'new' ? '' : mode === 'copy' ? `${l.name} copy` : l.name; $('#nameErr').textContent = '';
@@ -776,18 +1138,23 @@ function saveName() {
   closeThen($('#nameDlg'), () => {
     if (mode === 'new') {
       const ls = allLists();
-      openList(put('lists', {name, kind: 'check', order: between(ls.length ? ls[ls.length - 1].order : null, null)}).id);
+      S.ui.kind = newKind;
+      openList(put('lists', {name, kind: newKind, order: between(ls.length ? ls[ls.length - 1].order : null, null)}).id);
     } else if (mode === 'rename' && src) {
       if (src.name !== name) edit('lists', src.id, {name});
     } else if (mode === 'copy' && src) copyList(src, name);
   });
 }
-// A fresh unticked copy right after the source on Home; the source is not written.
+// A fresh copy right after the source on Home; the source is not written. A checklist copies every item
+// unticked; a to-do list copies its open tasks with their dates and repeats, without their log.
 function copyList(src, name) {
   const ls = allLists(), i = ls.findIndex(x => x.id === src.id), next = ls[i + 1];
   const c = put('lists', {name, kind: src.kind, order: between(src.order, next ? next.order : null)});
   if (!fits(c.order, src.order, next ? next.order : null)) { const ids = ls.map(x => x.id); ids.splice(i + 1, 0, c.id); place('lists', ids, c.id); }
-  for (const it of itemsOf(src.id)) put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order});
+  for (const it of itemsOf(src.id)) {
+    if (src.kind !== 'todo') put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order});
+    else if (isOpen(it)) put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order, due: it.due || '', time: it.time || '', rep: structuredClone(it.rep ?? null), log: []});
+  }
   history.replaceState({scr: c.id}, ''); cur = c.id; render(); scrollTo(0, 0);
   toast(`Copied to ${name}`);
 }
@@ -800,7 +1167,7 @@ function openMenu() {
   $('#menuBody').innerHTML = `<div class="stack">
     <button type="button" class="btn block" data-m="rename">Rename</button>
     <button type="button" class="btn block" data-m="copy">Copy list</button>
-    <button type="button" class="btn block" data-m="uncheck"${got ? '' : ' disabled'}>Uncheck all</button>
+    ${l.kind === 'todo' ? '' : `<button type="button" class="btn block" data-m="uncheck"${got ? '' : ' disabled'}>Uncheck all</button>`}
     <button type="button" class="btn block danger" data-m="delete">Delete list</button></div>`;
   openDlg($('#menuDlg'));
 }
@@ -811,7 +1178,8 @@ $('#menuBody').addEventListener('click', e => {
   else if (m === 'uncheck') { closeDlg(d); uncheckAll(); }
   else if (m === 'delete' && l) {
     const n = itemsOf(l.id).length;
-    $('#menuBody').innerHTML = `<p>Delete “${esc(l.name)}”${n ? ` and its ${n} item${n > 1 ? 's' : ''}` : ''}?</p>
+    const what = l.kind === 'todo' ? 'task' : 'item';
+    $('#menuBody').innerHTML = `<p>Delete “${esc(l.name)}”${n ? ` and its ${n} ${what}${n > 1 ? 's' : ''}` : ''}?</p>
       <div class="tools"><span class="spacer"></span><button type="button" class="btn" data-m="cancel">Cancel</button><button type="button" class="btn danger strong" data-m="confirm">Delete</button></div>`;
   }
   else if (m === 'cancel') closeDlg(d);
