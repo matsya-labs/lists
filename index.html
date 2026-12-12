@@ -152,6 +152,17 @@ dialog::backdrop{background:var(--ml-backdrop)}
 .repevery .inp{width:72px;flex:none}
 .wkdays{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 0}
 .wkdays .mini{min-width:40px;padding:7px 0}
+.kindseg,.mfilter{display:flex}
+.kindseg button,.mfilter button{flex:1;padding:7px 6px}
+.mfilter{margin-top:8px}
+.stars{display:flex;gap:4px}
+.stars button{width:44px;height:44px;border:0;background:transparent;display:grid;place-items:center;color:var(--ink2)}
+.stars button svg{width:30px;height:30px;fill:none}
+.stars button.on{color:var(--accent)}
+.stars button.on svg{fill:currentColor}
+.rate{color:var(--accent)}
+.it.mdone .tick{background:var(--accent)}
+.it.mdone .tick svg{visibility:visible}
 </style>
 </head>
 <body>
@@ -190,7 +201,7 @@ dialog::backdrop{background:var(--ml-backdrop)}
   <div class="dlg">
     <div class="dlghead"><h2 id="nameTitle">New list</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dlgbody">
-      <div class="seg kindseg" id="kindSeg" role="tablist" aria-label="Kind of list" hidden><button type="button" role="tab" data-k="check">Checklist</button><button type="button" role="tab" data-k="todo">To-do</button></div>
+      <div class="seg kindseg" id="kindSeg" role="tablist" aria-label="Kind of list" hidden><button type="button" role="tab" data-k="check">Checklist</button><button type="button" role="tab" data-k="todo">To-do</button><button type="button" role="tab" data-k="media">Watch &amp; read</button></div>
       <input class="inp" id="nameIn" aria-label="List name" maxlength="80" enterkeyhint="done" autocomplete="off">
       <div class="err" id="nameErr" role="alert"></div>
     </div>
@@ -235,9 +246,23 @@ dialog::backdrop{background:var(--ml-backdrop)}
         </div>
         <div class="hint" id="itLog" hidden></div>
       </div>
+      <div id="mediaFields" hidden>
+        <div class="field"><span class="flabel">Type</span><div class="seg" id="itType" role="tablist" aria-label="Type"><button type="button" role="tab" data-t="movie">Movie</button><button type="button" role="tab" data-t="series">Series</button><button type="button" role="tab" data-t="book">Book</button></div></div>
+        <div class="field"><span class="flabel">Status</span><div class="seg" id="itStatus" role="tablist" aria-label="Status"><button type="button" role="tab" data-s="want">Want</button><button type="button" role="tab" data-s="doing">Doing</button><button type="button" role="tab" data-s="done">Done</button></div></div>
+        <div class="field" id="itStarsField"><span class="flabel">Rating</span><div class="stars" id="itStars" role="group" aria-label="Rating"></div></div>
+        <div class="hint" id="mediaNewer" hidden></div>
+      </div>
       <div class="field"><label for="itNote">Note (optional)</label><input class="inp" id="itNote" maxlength="200" enterkeyhint="done" autocomplete="off"></div>
     </div>
     <div class="dlgfoot"><button type="button" class="btn danger" id="itDelete">Delete</button><span class="spacer"></span><button type="button" class="btn primary" id="itSave">Save</button></div>
+  </div>
+</dialog>
+
+<dialog id="rateDlg" class="sheet" aria-labelledby="rateTitle">
+  <div class="dlg">
+    <div class="dlghead"><h2 id="rateTitle">Rate</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dlgbody"><div class="stars" id="rateStars" role="group" aria-label="Rating"></div></div>
+    <div class="dlgfoot"><span class="spacer"></span><button type="button" class="btn" id="rateSkip">Skip</button></div>
   </div>
 </dialog>
 
@@ -262,13 +287,11 @@ dialog::backdrop{background:var(--ml-backdrop)}
 <script>
 'use strict';
 /* ===== [app] config ===== */
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '1.0.0';
 const APP = {
   id: 'lists', name: 'Lists',            // file app tag, picker id, localStorage prefix
   db: 'lists',                           // IndexedDB name; never change after the first publish
   prefix: 'lists',                       // sync files <prefix>-<device>.json
-  folder: 'Private Apps/Lists',          // Mega folder named in the hints
-  folderPixel: 'Cloud/Mega/Private Apps/Lists',
   schema: 1,
   maps: {lists: 'Lists', items: 'Items'} // record maps in S, merged by id; value = label in Settings
 };
@@ -338,7 +361,7 @@ function remove(map, id) {
 }
 
 /* ===== [app] model (pure helpers on S, no DOM) ===== */
-const KNOWN = ['check', 'todo'];             // list kinds this build can open; 04 adds 'media'
+const KNOWN = ['check', 'todo', 'media'];    // list kinds this build can open
 const NEWER = `Needs a newer version of ${APP.name}`;   // shown for a list of a kind not in KNOWN
 const norm = s => String(s ?? '').trim().replace(/\s+/g, ' ');
 const tkey = s => norm(s).toLowerCase();     // titles match case- and space-insensitively
@@ -350,6 +373,20 @@ const allLists = () => live('lists').sort(byOrder);
 const itemsOf = id => listOf(id) ? live('items').filter(i => i.list === id).sort(byOrder) : [];
 const isOpen = i => i.done == null;
 const isTodo = it => (S.lists[it.list] || {}).kind === 'todo';
+const isMedia = it => (S.lists[it.list] || {}).kind === 'media';
+// The open tab of a media list (local, never synced), Want by default.
+const showOf = id => { const v = S.ui.show && S.ui.show[id]; return STATUS.includes(v) ? v : 'want'; };
+// The type chip a media bar starts with: the newest title's type, Movie in an empty list.
+function newestType(listId) {
+  const t = itemsOf(listId).filter(i => knownType(i.type)).sort((a, b) => b.created - a.created)[0];
+  return t ? t.type : 'movie';
+}
+// Titles of one media list per tab; a status of a newer build counts under Want, where it is shown.
+function mediaCounts(listId) {
+  const c = {want: 0, doing: 0, done: 0};
+  for (const i of itemsOf(listId)) c[tabOf(i)]++;
+  return c;
+}
 const todoLists = () => allLists().filter(l => l.kind === 'todo');
 // Overdue and Today counts of one to-do list, or of all of them.
 function dueCounts(listId) {
@@ -494,6 +531,33 @@ function todoSections(items, T, now = Date.now()) {
   return s;
 }
 
+/* ===== [app] media (pure, no DOM) ===== */
+// Watch and read titles: `status` is the source of truth, `done` is stamped when a title becomes Done.
+const STATUS = ['want', 'doing', 'done'];
+const STATUS_LABEL = {want: 'Want', doing: 'Doing', done: 'Done'};
+const TYPES = {movie: ['Movie', 'movie'], series: ['Series', 'series'], book: ['Book', 'book']};   // label, noun
+const knownType = t => Object.hasOwn(TYPES, t);
+const MAX_STARS = 5;
+const okRating = n => Number.isInteger(n) && n >= 1 && n <= MAX_STARS;
+// The stored status, 'want' when absent, or the raw value of a newer build.
+const statusOf = i => i.status == null ? 'want' : i.status;
+const tabOf = i => STATUS.includes(statusOf(i)) ? statusOf(i) : 'want';
+const nextStatus = s => s === 'want' ? 'doing' : s === 'doing' ? 'done' : null;
+const starText = n => '★'.repeat(n);
+// The sheet heading and the noun of a type; "Title" and "title" for an absent or unknown type.
+const mediaHead = t => knownType(t) ? TYPES[t][0] : 'Title';
+const mediaNoun = t => knownType(t) ? TYPES[t][1] : 'title';
+// Home row text: "1 doing · 4 want", else "12 done", else "Empty".
+function mediaSub(c) {
+  const open = [c.doing ? `${c.doing} doing` : '', c.want ? `${c.want} want` : ''].filter(Boolean).join(' · ');
+  return open || (c.done ? `${c.done} done` : 'Empty');
+}
+// One tab's titles: Want and Doing in their manual order, Done latest first (`updated` when `done` is missing).
+function mediaSort(items, status) {
+  const its = items.filter(i => tabOf(i) === status);
+  return status === 'done' ? its.sort((a, b) => (b.done ?? b.updated) - (a.done ?? a.updated)) : its.sort(byOrder);
+}
+
 /* ===== [app] home (renderHome is the render entry point for every screen) ===== */
 const view = $('#view');
 const DUE = '~due';                                        // the Due screen's id in history (never a list id)
@@ -503,6 +567,7 @@ let renderedDay = null;                                    // the day the last r
 // "Add task" shortcut (manifest ./?add=task): handled on the first render, when the stored state is loaded.
 let shortcut = new URLSearchParams(location.search).get('add') === 'task';
 let addSel = {mode: null, date: '', time: ''};             // the to-do add bar's date chips: today | tomorrow | weekend | pick
+let addType = 'movie';                                     // the media add bar's type chip
 let dragging = null, pendingRender = false;
 // After a reload with a sheet open the sheet is gone but its history entry is not. The first render (boot,
 // with the stored state loaded) drops it, so the first Back counts and the open list is known by then.
@@ -529,13 +594,23 @@ function renderHome() {
   if (due) { built = null; view.innerHTML = dueHtml(); return; }
   // The add bar is built once per list, so its text, focus and the open keyboard survive every render.
   if (built !== cur || !$('#addIn')) {
-    view.innerHTML = `<div class="addbar">${l.kind === 'todo' ? todoBar() : `<input class="inp" id="addIn" placeholder="Add an item" aria-label="Add an item" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences"><div class="sugg" id="sugg" hidden></div>`}</div><div id="listBody"></div>`;
+    view.innerHTML = `<div class="addbar">${l.kind === 'todo' ? todoBar() : l.kind === 'media' ? mediaBar() : checkBar()}</div><div id="listBody"></div>`;
     built = cur;
     if (l.kind === 'todo') addSel = {mode: null, date: '', time: ''};
+    if (l.kind === 'media') addType = newestType(l.id);
   }
-  $('#listBody').innerHTML = l.kind === 'todo' ? todoHtml(l) : listHtml(l);
-  if (l.kind === 'todo') refreshDchips();
-  else if (document.activeElement === $('#addIn')) showSugg();
+  if (l.kind === 'todo') { $('#listBody').innerHTML = todoHtml(l); refreshDchips(); }
+  else if (l.kind === 'media') { $('#listBody').innerHTML = mediaHtml(l); refreshMedia(l); }
+  else { $('#listBody').innerHTML = listHtml(l); if (document.activeElement === $('#addIn')) showSugg(); }
+}
+const checkBar = () => `<input class="inp" id="addIn" placeholder="Add an item" aria-label="Add an item" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences"><div class="sugg" id="sugg" hidden></div>`;
+const mediaBar = () => `<input class="inp" id="addIn" placeholder="Add a title" aria-label="Add a title" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences">
+  <div class="sugg" id="tchips">${Object.entries(TYPES).map(([t, [label]]) => `<button type="button" class="mini" data-t="${t}">${label}</button>`).join('')}</div>
+  <div class="seg mfilter" id="mfilter" role="tablist" aria-label="Show">${STATUS.map(st => `<button type="button" role="tab" data-s="${st}"></button>`).join('')}</div>`;
+function refreshMedia(l) {
+  const c = mediaCounts(l.id), show = showOf(l.id);
+  $$('#tchips [data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === addType));
+  $$('#mfilter [data-s]').forEach(b => { b.textContent = `${STATUS_LABEL[b.dataset.s]} ${c[b.dataset.s]}`; b.setAttribute('aria-selected', b.dataset.s === show); });
 }
 const todoBar = () => `<input class="inp" id="addIn" placeholder="Add a task" aria-label="Add a task" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences">
   <div class="sugg" id="dchips"><button type="button" class="mini" data-d="today">Today</button><button type="button" class="mini" data-d="tomorrow">Tomorrow</button><button type="button" class="mini" data-d="weekend">Weekend</button><button type="button" class="mini ichip" data-d="pick" aria-label="Pick a date"></button><button type="button" class="mini ichip" data-d="time" aria-label="Add a time"></button></div>
@@ -562,6 +637,7 @@ function homeHtml() {
     if (ok) {
       const its = itemsOf(l.id), n = its.filter(isOpen).length;
       if (l.kind === 'todo') sub = dueText(dueCounts(l.id)) || (n ? `${n} to do` : its.length ? 'All done' : 'Empty');
+      else if (l.kind === 'media') sub = mediaSub(mediaCounts(l.id));
       else sub = !its.length ? 'Empty' : n ? `${n} to get` : 'All got';
     }
     return `<li class="lrow${ok ? '' : ' muted'}" data-id="${esc(l.id)}"><button type="button" class="rmain" data-do="open"><span class="rtext"><b>${esc(l.name)}</b><small>${sub}</small></span></button>${grip(l.name)}</li>`;
@@ -595,6 +671,22 @@ function todoHtml(l) {
     if (doneOpen) h += `<ul class="rows" id="doneRows" aria-label="Done">${s.done.map(i => todoRow(i, T)).join('')}</ul>`;
   }
   return h;
+}
+// A media row: type, stars (Done only), note; a status of a newer build says so. Grips outside Done.
+function mediaRow(i) {
+  const s = statusOf(i), done = s === 'done', parts = [];
+  if (!STATUS.includes(s)) parts.push(esc(NEWER));
+  if (knownType(i.type)) parts.push(TYPES[i.type][0]);
+  if (done && okRating(i.rating)) parts.push(`<span class="rate" aria-label="${i.rating} of ${MAX_STARS} stars">${starText(i.rating)}</span>`);
+  if (i.note) parts.push(esc(i.note));
+  return `<li class="it${done ? ' mdone' : ''}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${done}"><span class="tick">${SVG_CHECK}</span><span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span></button>${done ? '' : grip(i.title)}</li>`;
+}
+const MEDIA_EMPTY = {want: ['Nothing on the list', 'Type above to add.'], doing: ['Nothing started', 'Tap a title in Want to start it.'], done: ['Nothing finished yet', '']};
+function mediaHtml(l) {
+  const its = itemsOf(l.id), show = showOf(l.id), rows = mediaSort(its, show);
+  if (!its.length) return `${syncWarning()}<div class="empty"><b>Nothing here yet</b>Add a movie, series or book above.</div>`;
+  if (!rows.length) return `${syncWarning()}<div class="empty"><b>${MEDIA_EMPTY[show][0]}</b>${MEDIA_EMPTY[show][1]}</div>`;
+  return `${syncWarning()}<ul class="rows" id="mediaRows" aria-label="${STATUS_LABEL[show]}">${rows.map(mediaRow).join('')}</ul>`;
 }
 // Overdue and Today across all to-do lists.
 function dueHtml() {
@@ -755,7 +847,7 @@ async function pushFile() {
     catch (e) { if (e.name === 'AbortError') return null; throw e; }
   } else download(file);
   S.dirty = {}; S.lastPush = Date.now(); changed();
-  return `Sent ${esc(file.name)}. In Mega, save it into your ${esc(APP.folder)} folder.`;
+  return `Sent ${esc(file.name)}. In your cloud app, save it into your sync folder.`;
 }
 function download(file) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 async function pullFiles(files) {
@@ -782,18 +874,18 @@ async function openSync(msg) {
       <div class="kv"><span>Sync folder</span><span>${h ? '📁 ' + esc(h.name) + (folderOK ? ' · auto-save on' : ' · paused') : 'not connected'}</span></div>
       <div class="result" id="syncRes" hidden></div>
       <div class="tools" style="flex-direction:column">
-        <button class="btn primary block" id="sFolder">${h ? 'Sync now' : 'Connect Mega folder and sync'}</button>
+        <button class="btn primary block" id="sFolder">${h ? 'Sync now' : 'Connect cloud folder and sync'}</button>
         ${h ? '<button class="btn block" id="sRepick">Choose a different folder</button>' : ''}
       </div>
-      <p class="hint">Pick the folder <code>${esc(APP.folder)}</code> that the Mega app keeps in sync (on the Pixel: <code>${esc(APP.folderPixel)}</code>). After that, every change is saved to <code>${esc(fileName())}</code> automatically, and files from your other devices are read whenever the app opens. <b>Sync now</b> does both straight away.</p>`;
+      <p class="hint">Pick the local folder that your cloud app keeps in sync with your other devices. After that, every change is saved to <code>${esc(fileName())}</code> automatically, and files from your other devices are read whenever the app opens. <b>Sync now</b> does both straight away.</p>`;
   } else {
     body.innerHTML = `${status}
       <div class="result" id="syncRes" hidden></div>
       <div class="tools" style="flex-direction:column">
-        <button class="btn primary block" id="sPush">Push to Mega</button>
-        <button class="btn block" id="sPull">Pull from Mega</button>
+        <button class="btn primary block" id="sPush">Push to cloud</button>
+        <button class="btn block" id="sPull">Pull from cloud</button>
       </div>
-      <p class="hint"><b>Push</b> shares this device's file. Choose Mega and save it into your <code>${esc(APP.folder)}</code> folder, replacing the old copy.<br><b>Pull</b> opens your other device's file (e.g. ${esc(APP.prefix)}-laptop.json) and merges it here. Nothing is ever lost: records are matched by ID.</p>`;
+      <p class="hint"><b>Push</b> shares this device's file. Choose your cloud app and save it into your sync folder, replacing the old copy.<br><b>Pull</b> opens your other device's file (e.g. ${esc(APP.prefix)}-laptop.json) and merges it here. Nothing is ever lost: records are matched by ID.</p>`;
   }
   const res = $('#syncRes', body);
   if (msg) { res.innerHTML = msg; res.hidden = false; }
@@ -884,6 +976,7 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--hdrh', $(
 function tick(id) {
   const it = S.items[id]; if (!it || it.deleted) return;
   if (isTodo(it)) { complete(id); return; }
+  if (isMedia(it)) { advance(id); return; }
   if (!isOpen(it)) { edit('items', id, {done: null}); return; }
   edit('items', id, {done: Date.now()});
   toast(`Got ${it.title}`, 'Undo', () => { if (S.items[id]) edit('items', id, {done: null}); });
@@ -911,10 +1004,32 @@ function complete(id) {
   edit('items', id, {done: Date.now()});
   toast(`Done: ${it.title}`, 'Undo', () => { if (live()) edit('items', id, {done: null}); });
 }
+// A media tap moves the title one step on: Want → Doing (toast with Undo), Doing → Done and the rate sheet,
+// whose closing toasts with Undo (status, done and rating back in one write). In Done a tap opens the rate
+// sheet only. A status of a newer build writes nothing.
+function advance(id) {
+  const it = S.items[id], s = statusOf(it), next = nextStatus(s);
+  if (s === 'done') { openRate(id); return; }
+  if (!next) { toast(NEWER); return; }
+  const undo = prev => () => { if (S.items[id] && !S.items[id].deleted) edit('items', id, prev); };
+  if (next === 'doing') { edit('items', id, {status: 'doing'}); toast(`Doing: ${it.title}`, 'Undo', undo({status: s})); return; }
+  edit('items', id, {status: 'done', done: Date.now()});
+  openRate(id, () => { const r = S.items[id].rating; toast(`Done: ${it.title}${okRating(r) ? ` ${starText(r)}` : ''}`, 'Undo', undo({status: s, done: it.done ?? null, rating: it.rating ?? null})); });
+}
 // Adds a title to the open list. To-do: a new task with the chosen date and time (duplicates allowed).
 // Checklist: a title already open there is not added twice; a ticked one is unticked.
 function addTitle(raw) {
   const title = norm(raw), l = listOf(cur); if (!title || !l) return false;
+  if (l.kind === 'media') {
+    // Media: the open tab's status and the chosen type, on top of that tab; the same title of the same type
+    // is not added twice (the book and the film of one story are two titles).
+    const k = tkey(title), its = itemsOf(cur), show = showOf(cur);
+    const same = its.find(i => tkey(i.title) === k && i.type === addType);
+    if (same) { toast(`${same.title} is already on the list`); return true; }
+    const first = its.find(i => tabOf(i) === show);
+    put('items', {list: cur, title, note: '', done: show === 'done' ? Date.now() : null, order: between(null, first ? first.order : null), type: addType, status: show, rating: null});
+    return true;
+  }
   if (l.kind === 'todo') {
     const first = itemsOf(cur).find(isOpen);
     put('items', {list: cur, title, note: '', done: null, order: between(null, first ? first.order : null), due: selDate(todayStr()), time: addSel.time, rep: null, log: []});
@@ -952,6 +1067,10 @@ view.addEventListener('click', e => {
   if (chip) { const inp = $('#addIn'); addTitle(chip.dataset.label); inp.value = ''; inp.focus(); showSugg(); return; }
   const dc = e.target.closest('#dchips [data-d]');
   if (dc) { dateChip(dc.dataset.d); return; }
+  const tc = e.target.closest('#tchips [data-t]');
+  if (tc) { addType = tc.dataset.t; refreshMedia(listOf(cur)); return; }
+  const tab = e.target.closest('#mfilter [data-s]');
+  if (tab) { (S.ui.show || (S.ui.show = {}))[cur] = tab.dataset.s; save(); render(); return; }
   const b = e.target.closest('[data-do]'); if (!b || lpGuard) return;
   const li = b.closest('li'), id = li && li.dataset.id;
   const a = b.dataset.do;
@@ -979,7 +1098,7 @@ view.addEventListener('change', e => {
   t.value = ''; refreshDchips(); $('#addIn').focus();
 });
 // Chips keep the focus in the add box, so the keyboard stays open.
-['pointerdown', 'mousedown'].forEach(t => view.addEventListener(t, e => { if (e.target.closest('#sugg, #dchips')) e.preventDefault(); }));
+['pointerdown', 'mousedown'].forEach(t => view.addEventListener(t, e => { if (e.target.closest('#sugg, #dchips, #tchips')) e.preventDefault(); }));
 view.addEventListener('focusin', e => { if (e.target.id === 'addIn') showSugg(); });
 view.addEventListener('input', e => { if (e.target.id === 'addIn') showSugg(); });
 view.addEventListener('focusout', e => {
@@ -1013,7 +1132,9 @@ function openItem(id) {
   const it = S.items[id]; if (!it || it.deleted) return;
   itemId = id; $('#itTitle').value = it.title; $('#itNote').value = it.note || ''; $('#itErr').textContent = ''; $('#repErr').textContent = '';
   const todo = isTodo(it);
-  $('#todoFields').hidden = !todo; $('#itemHead').textContent = todo ? 'Task' : 'Item';
+  const media = isMedia(it);
+  $('#todoFields').hidden = !todo; $('#mediaFields').hidden = !media; $('#itemHead').textContent = todo ? 'Task' : 'Item';
+  if (media) openMediaFields(it);
   if (todo) {
     const rep = it.rep || null, T = todayStr();
     repLocked = !!rep && !knownUnit(rep.unit); repTouched = false; daysTouched = !!(rep && rep.days && rep.days.length);
@@ -1091,20 +1212,66 @@ function todoFields(it) {
   }
   return {due, time, rep};
 }
+// Media fields: each control starts from the stored value and is written only once it was used, so a type,
+// status or rating of a newer build is shown without a selection and kept.
+let mSheet = null;
+function segSel(box, v) { $$('[role="tab"]', $(box)).forEach(b => b.setAttribute('aria-selected', (b.dataset.t || b.dataset.s) === v)); }
+const starButtons = () => Array.from({length: MAX_STARS}, (_, k) => `<button type="button" data-star="${k + 1}" aria-label="${k + 1} star${k ? 's' : ''}" aria-pressed="false"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></button>`).join('');
+$('#itStars').innerHTML = starButtons(); $('#rateStars').innerHTML = starButtons();
+// Fills the stars up to n and presses the n-th (0: none).
+function paintStars(box, n) { $$('[data-star]', box).forEach(b => { const k = +b.dataset.star; b.classList.toggle('on', k <= n); b.setAttribute('aria-pressed', k === n); }); }
+function openMediaFields(it) {
+  const s = statusOf(it);
+  mSheet = {type: it.type, status: s, rating: it.rating ?? null, touched: {}};
+  segSel('#itType', it.type); segSel('#itStatus', s);
+  paintStars($('#itStars'), okRating(it.rating) ? it.rating : 0);
+  $('#itemHead').textContent = mediaHead(it.type);
+  const newer = (it.type != null && !knownType(it.type)) || !STATUS.includes(s) || (it.rating != null && !okRating(it.rating));
+  $('#mediaNewer').hidden = !newer; $('#mediaNewer').textContent = `${NEWER} to change this.`;
+  $('#itStarsField').hidden = s !== 'done';
+}
+$('#itType').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  mSheet.type = b.dataset.t; mSheet.touched.type = true; segSel('#itType', mSheet.type); $('#itemHead').textContent = mediaHead(mSheet.type);
+});
+$('#itStatus').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  mSheet.status = b.dataset.s; mSheet.touched.status = true; segSel('#itStatus', mSheet.status); $('#itStarsField').hidden = mSheet.status !== 'done';
+});
+// Tapping the pressed star clears the rating.
+$('#itStars').addEventListener('click', e => {
+  const b = e.target.closest('[data-star]'); if (!b) return;
+  const n = +b.dataset.star; mSheet.rating = mSheet.rating === n ? null : n; mSheet.touched.rating = true;
+  paintStars($('#itStars'), mSheet.rating || 0);
+});
+// The media fields to write: only the used controls. Becoming Done stamps `done`, leaving Done clears it
+// and keeps the rating.
+function mediaFields(it) {
+  const f = {}, t = mSheet.touched;
+  if (t.type) f.type = mSheet.type;
+  if (t.rating) f.rating = mSheet.rating;
+  if (t.status) {
+    f.status = mSheet.status;
+    const was = statusOf(it) === 'done', now = mSheet.status === 'done';
+    if (now && !was) f.done = Date.now(); else if (was && !now) f.done = null;
+  }
+  return f;
+}
 // Writes only when a field changed. Saving a repeat on a completed task reopens it: a repeating task never
 // sits in Done.
 function saveItem() {
   if (!$('#itemDlg').open) return;
-  const it = S.items[itemId], todo = isTodo(it), title = norm($('#itTitle').value);
-  if (!title) { $('#itErr').textContent = `Give the ${todo ? 'task' : 'item'} a name.`; return; }
+  const it = S.items[itemId], todo = isTodo(it), media = isMedia(it), title = norm($('#itTitle').value);
+  if (!title) { $('#itErr').textContent = `Give the ${todo ? 'task' : media ? mediaNoun(mSheet.type) : 'item'} a name.`; return; }
   let f = {title, note: $('#itNote').value.trim()};
   if (todo) {
     const t = todoFields(it); if (!t) return;
     f = {...f, ...t};
     if (t.rep && !isOpen(it)) f.done = null;
   }
+  if (media) f = {...f, ...mediaFields(it)};
   closeDlg($('#itemDlg'));
-  const val = (r, k) => k === 'rep' ? canon(r.rep || null) : (r[k] ?? '');
+  const val = (r, k) => k === 'rep' ? canon(r.rep || null) : k === 'status' ? statusOf(r) : (r[k] ?? '');
   if (Object.keys(f).some(k => val(f, k) !== val(it, k))) edit('items', itemId, f);
 }
 $('#itSave').addEventListener('click', saveItem);
@@ -1115,6 +1282,25 @@ $('#itDelete').addEventListener('click', () => {
   toast(`Deleted ${prev.title}`, 'Undo', () => { const {deleted, ...r} = S.items[id]; put('items', r); });
 });
 ['itTitle', 'itNote'].forEach(f => $('#' + f).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveItem(); } }));
+
+/* ===== [app] rate sheet ===== */
+// Opens after a tap moves a title to Done (with `after`, the toast once it closes) and on a tap in Done.
+// A star writes the rating when it differs; Skip, Back and the backdrop write nothing.
+let rateId = null, rateAfter = null;
+function openRate(id, after = null) {
+  const it = S.items[id]; rateId = id; rateAfter = after;
+  $('#rateTitle').textContent = it.title;
+  paintStars($('#rateStars'), okRating(it.rating) ? it.rating : 0);
+  openDlg($('#rateDlg'));
+}
+$('#rateStars').addEventListener('click', e => {
+  const b = e.target.closest('[data-star]'); if (!b || !$('#rateDlg').open) return;
+  const n = +b.dataset.star;
+  if (S.items[rateId].rating !== n) edit('items', rateId, {rating: n});
+  closeDlg($('#rateDlg'));
+});
+$('#rateSkip').addEventListener('click', () => closeDlg($('#rateDlg')));
+$('#rateDlg').addEventListener('close', () => { const f = rateAfter; rateAfter = null; if (f) f(); });
 
 /* ===== [app] list sheets: new, rename, copy, menu, delete ===== */
 let nameMode = null, newKind = 'check';
@@ -1146,13 +1332,15 @@ function saveName() {
   });
 }
 // A fresh copy right after the source on Home; the source is not written. A checklist copies every item
-// unticked; a to-do list copies its open tasks with their dates and repeats, without their log.
+// unticked; a to-do list copies its open tasks with their dates and repeats, without their log; a media list
+// copies every title back to Want, unrated.
 function copyList(src, name) {
   const ls = allLists(), i = ls.findIndex(x => x.id === src.id), next = ls[i + 1];
   const c = put('lists', {name, kind: src.kind, order: between(src.order, next ? next.order : null)});
   if (!fits(c.order, src.order, next ? next.order : null)) { const ids = ls.map(x => x.id); ids.splice(i + 1, 0, c.id); place('lists', ids, c.id); }
   for (const it of itemsOf(src.id)) {
-    if (src.kind !== 'todo') put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order});
+    if (src.kind === 'media') put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order, ...(it.type != null && {type: it.type}), status: 'want', rating: null});
+    else if (src.kind !== 'todo') put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order});
     else if (isOpen(it)) put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order, due: it.due || '', time: it.time || '', rep: structuredClone(it.rep ?? null), log: []});
   }
   history.replaceState({scr: c.id}, ''); cur = c.id; render(); scrollTo(0, 0);
@@ -1167,7 +1355,7 @@ function openMenu() {
   $('#menuBody').innerHTML = `<div class="stack">
     <button type="button" class="btn block" data-m="rename">Rename</button>
     <button type="button" class="btn block" data-m="copy">Copy list</button>
-    ${l.kind === 'todo' ? '' : `<button type="button" class="btn block" data-m="uncheck"${got ? '' : ' disabled'}>Uncheck all</button>`}
+    ${l.kind === 'check' ? `<button type="button" class="btn block" data-m="uncheck"${got ? '' : ' disabled'}>Uncheck all</button>` : ''}
     <button type="button" class="btn block danger" data-m="delete">Delete list</button></div>`;
   openDlg($('#menuDlg'));
 }
@@ -1178,7 +1366,7 @@ $('#menuBody').addEventListener('click', e => {
   else if (m === 'uncheck') { closeDlg(d); uncheckAll(); }
   else if (m === 'delete' && l) {
     const n = itemsOf(l.id).length;
-    const what = l.kind === 'todo' ? 'task' : 'item';
+    const what = {todo: 'task', media: 'title'}[l.kind] || 'item';
     $('#menuBody').innerHTML = `<p>Delete “${esc(l.name)}”${n ? ` and its ${n} ${what}${n > 1 ? 's' : ''}` : ''}?</p>
       <div class="tools"><span class="spacer"></span><button type="button" class="btn" data-m="cancel">Cancel</button><button type="button" class="btn danger strong" data-m="confirm">Delete</button></div>`;
   }
