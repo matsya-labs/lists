@@ -125,6 +125,8 @@ dialog::backdrop{background:var(--ml-backdrop)}
 .rstars{color:var(--accent);letter-spacing:1px}
 .grip{flex:none;width:44px;border:0;background:transparent;color:var(--ink2);display:grid;place-items:center;touch-action:none;cursor:grab}
 .grip svg{width:20px;height:20px}
+.tickbtn{flex:none;width:52px;border:0;background:transparent;display:grid;place-items:center;padding:0 0 0 4px;border-radius:inherit}
+.it .rmain{padding-left:2px}
 .tick{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
 .tick.box{border-radius:7px}
 .tick svg{width:16px;height:16px;visibility:hidden}
@@ -134,6 +136,8 @@ dialog::backdrop{background:var(--ml-backdrop)}
 .addbar{position:sticky;top:var(--hdrh,61px);z-index:4;background:var(--page);margin:0 -16px;padding:10px 16px 6px}
 .sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:84px;overflow:hidden}
 .sugg .mini{min-height:38px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sechead{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.sechead .mini{margin:0 0 4px}
 .gothead{display:flex;align-items:center;gap:8px;margin:18px 0 0}
 .gotbtn{flex:1;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:8px 0;min-height:44px;font-size:13px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;text-align:left}
 .gotbtn svg{width:18px;height:18px;transition:transform .15s}
@@ -198,8 +202,7 @@ dialog::backdrop{background:var(--ml-backdrop)}
 body[data-tab] .titlebar h1{font-size:24px}
 body[data-tab] .wrap{padding-bottom:calc(var(--tabh) + 96px + env(safe-area-inset-bottom))}
 body[data-tab] .fab{bottom:calc(var(--tabh) + 16px + env(safe-area-inset-bottom))}
-body[data-tab] .toast{bottom:calc(var(--tabh) + 12px + env(safe-area-inset-bottom))}
-body[data-tab="check"] .toast,body[data-tab="media"] .toast{bottom:calc(var(--tabh) + 88px + env(safe-area-inset-bottom))}
+body[data-tab] .toast{bottom:calc(var(--tabh) + 88px + env(safe-area-inset-bottom))}
 /* [app] lock screen: covers everything, also an open sheet and the bottom bar (top layer, opened last) */
 dialog.lock{margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;background:var(--page);box-shadow:none}
 dialog.lock::backdrop{background:var(--page)}
@@ -248,6 +251,9 @@ dialog.lock::backdrop{background:var(--page)}
 <button class="fab" id="newListBtn" aria-label="New list" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
 </button>
+<button class="fab" id="addBtn" aria-label="Add" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+</button>
 
 <dialog id="nameDlg" class="sheet" aria-labelledby="nameTitle">
   <div class="dlg">
@@ -271,7 +277,7 @@ dialog.lock::backdrop{background:var(--page)}
   <div class="dlg">
     <div class="dlghead"><h2 id="itemHead">Item</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dlgbody">
-      <div class="field"><label for="itTitle">Name</label><input class="inp" id="itTitle" maxlength="120" enterkeyhint="done" autocomplete="off"><div class="err" id="itErr" role="alert"></div></div>
+      <div class="field"><label for="itTitle" id="itTitleLbl">Name</label><input class="inp" id="itTitle" maxlength="120" enterkeyhint="done" autocomplete="off"><div class="err" id="itErr" role="alert"></div></div>
       <div id="todoFields" hidden>
         <div class="field"><span class="flabel" id="itDueLbl">Date</span>
           <div class="sugg sheetchips" id="itDchips"><button type="button" class="mini" data-sd="today">Today</button><button type="button" class="mini" data-sd="tomorrow">Tomorrow</button><button type="button" class="mini" data-sd="weekend">Weekend</button></div>
@@ -300,13 +306,13 @@ dialog.lock::backdrop{background:var(--page)}
       </div>
       <div id="mediaFields" hidden>
         <div class="field"><span class="flabel">Type</span><div class="seg" id="itType" role="tablist" aria-label="Type"><button type="button" role="tab" data-t="movie">Movie</button><button type="button" role="tab" data-t="series">Series</button><button type="button" role="tab" data-t="book">Book</button></div></div>
-        <div class="field"><span class="flabel">Status</span><div class="seg" id="itStatus" role="tablist" aria-label="Status"><button type="button" role="tab" data-s="want">Want</button><button type="button" role="tab" data-s="doing">Doing</button><button type="button" role="tab" data-s="done">Done</button></div></div>
+        <div class="field" id="itStatusField"><span class="flabel">Status</span><div class="seg" id="itStatus" role="tablist" aria-label="Status"><button type="button" role="tab" data-s="want">Want</button><button type="button" role="tab" data-s="doing">Doing</button><button type="button" role="tab" data-s="done">Done</button></div></div>
         <div class="field" id="itStarsField"><span class="flabel">Rating</span><div class="stars" id="itStars" role="group" aria-label="Rating"></div></div>
         <div class="hint" id="mediaNewer" hidden></div>
       </div>
       <div class="field"><label for="itNote">Note (optional)</label><input class="inp" id="itNote" maxlength="200" enterkeyhint="done" autocomplete="off"></div>
     </div>
-    <div class="dlgfoot"><button type="button" class="btn danger" id="itDelete">Delete</button><span class="spacer"></span><button type="button" class="btn primary" id="itSave">Save</button></div>
+    <div class="dlgfoot"><button type="button" class="btn danger" id="itDelete">Delete</button><span class="spacer"></span><button type="button" class="btn" id="itAddMore" hidden>Add another</button><button type="button" class="btn primary" id="itSave">Save</button></div>
   </div>
 </dialog>
 
@@ -357,7 +363,7 @@ dialog.lock::backdrop{background:var(--page)}
 <script>
 'use strict';
 /* ===== [app] config ===== */
-const APP_VERSION = '2.0.2';
+const APP_VERSION = '2.1.0';
 const APP = {
   id: 'lists', name: 'Lists',            // file app tag, picker id, localStorage prefix
   db: 'lists',                           // IndexedDB name; never change after the first publish
@@ -708,14 +714,11 @@ function cardDetail(kind, st) {
 /* ===== [app] home (renderHome is the render entry point for every screen) ===== */
 const view = $('#view');
 const OLD_DUE = '~due';                                    // the history id of 1.0's Due screen (never a list id)
-const TODO_TAB = '~todo';                                  // `built` while the To-do tab's add bar is in the DOM
 let cur = (history.state && history.state.scr) || null;   // open list id, or null = the tab in S.ui.tab
-let built = null;                                          // list (or TODO_TAB) whose add bar is in the DOM
+let built = null;                                          // list whose add bar is in the DOM
 let renderedDay = null;                                    // the day the last render was for (day rollover)
 // "Add task" shortcut (manifest ./?add=task): handled on the first render, when the stored state is loaded.
 let shortcut = new URLSearchParams(location.search).get('add') === 'task';
-let addSel = {mode: null, date: '', time: ''};             // the to-do add bar's date chips: today | tomorrow | weekend | pick
-let addType = 'movie';                                     // the media add bar's type chip
 let dragging = null, pendingRender = false;
 // After a reload with a sheet open the sheet is gone but its history entry is not. The first render (boot,
 // with the stored state loaded) drops it, so the first Back counts and the open list is known by then.
@@ -723,8 +726,6 @@ let dropSheetEntry = !!(history.state && history.state.dlg);
 const SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const SVG_GRIP = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 const SVG_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
-const SVG_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
-const SVG_CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const grip = name => `<button type="button" class="grip" aria-label="Move ${esc(name)}">${SVG_GRIP}</button>`;
 const dot = l => `<span class="sw" data-color="${colorOf(l)}"></span>`;
 const bar = p => `<span class="bar" aria-hidden="true"><span style="width:${p}%"></span></span>`;
@@ -744,18 +745,18 @@ function renderHome() {
   const tab = tabOfUi();
   if (l) delete document.body.dataset.tab; else document.body.dataset.tab = tab;
   $('#tabbar').hidden = !!l; if (!l) refreshTabbar(tab);
+  // + adds a task on the To-do tab and a title on a watch and read list; New list on the other tabs.
+  const adds = l ? l.kind === 'media' : tab === 'todo';
   $('#backBtn').hidden = !l; $('#listMenuBtn').hidden = !l; $('#settingsBtn').hidden = !!l; $('#newListBtn').hidden = !!l || tab === 'todo';
+  $('#addBtn').hidden = !adds; $('#addBtn').setAttribute('aria-label', l ? 'Add a title' : 'Add a task');
   $('#appTitle').innerHTML = l ? `${dot(l)}${esc(l.name)}` : esc(TAB_LABEL[tab]);
-  if (!l && tab !== 'todo') { built = null; view.innerHTML = listsTabHtml(tab); return; }
-  // The add bar is built once per screen, so its text, focus and the open keyboard survive every render.
-  const key = l ? l.id : TODO_TAB;
-  if (built !== key || !$('#addIn')) {
-    view.innerHTML = `<div id="listHead"></div><div class="addbar">${!l ? todoBar() : l.kind === 'media' ? mediaBar() : checkBar()}</div><div id="listBody"></div>`;
-    built = key;
-    if (!l) addSel = {mode: null, date: '', time: ''};
-    else if (l.kind === 'media') addType = newestType(l.id);
+  if (!l) { built = null; view.innerHTML = tab === 'todo' ? `${syncWarning()}${todoSummaryHtml()}<div id="listBody">${todoTabHtml()}</div>` : listsTabHtml(tab); return; }
+  // The bar under the summary is built once per list, so a checklist's typed text, focus and the open
+  // keyboard survive every render.
+  if (built !== l.id || !$('#listBody')) {
+    view.innerHTML = `<div id="listHead"></div><div class="addbar">${l.kind === 'media' ? mediaBar() : checkBar()}</div><div id="listBody"></div>`;
+    built = l.id;
   }
-  if (!l) { $('#listHead').innerHTML = syncWarning() + todoSummaryHtml(); $('#listBody').innerHTML = todoTabHtml(); refreshDchips(); return; }
   $('#listHead').innerHTML = syncWarning() + listSummaryHtml(l);
   if (l.kind === 'media') { $('#listBody').innerHTML = mediaHtml(l); refreshMedia(l); }
   else { $('#listBody').innerHTML = listHtml(l); if (document.activeElement === $('#addIn')) showSugg(); }
@@ -768,34 +769,21 @@ function refreshTabbar(tab) {
   $('#tabbar [data-tab="todo"]').setAttribute('aria-label', n ? `${TAB_LABEL.todo}, ${n} due` : TAB_LABEL.todo);
 }
 const checkBar = () => `<input class="inp" id="addIn" placeholder="Add an item" aria-label="Add an item" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences"><div class="sugg" id="sugg" hidden></div>`;
-const mediaBar = () => `<input class="inp" id="addIn" placeholder="Add a title" aria-label="Add a title" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences">
-  <div class="sugg" id="tchips">${Object.entries(TYPES).map(([t, [label]]) => `<button type="button" class="mini" data-t="${t}">${label}</button>`).join('')}</div>
-  <div class="seg mfilter" id="mfilter" role="tablist" aria-label="Show">${STATUS.map(st => `<button type="button" role="tab" data-s="${st}"></button>`).join('')}</div>`;
+const mediaBar = () => `<div class="seg mfilter" id="mfilter" role="tablist" aria-label="Show">${STATUS.map(st => `<button type="button" role="tab" data-s="${st}"></button>`).join('')}</div>`;
 function refreshMedia(l) {
   const c = mediaCounts(l.id), show = showOf(l.id);
-  $$('#tchips [data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === addType));
   $$('#mfilter [data-s]').forEach(b => { b.textContent = `${STATUS_LABEL[b.dataset.s]} ${c[b.dataset.s]}`; b.setAttribute('aria-selected', b.dataset.s === show); });
-}
-const todoBar = () => `<input class="inp" id="addIn" placeholder="Add a task" aria-label="Add a task" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences">
-  <div class="sugg" id="dchips"><button type="button" class="mini" data-d="today">Today</button><button type="button" class="mini" data-d="tomorrow">Tomorrow</button><button type="button" class="mini" data-d="weekend">Weekend</button><button type="button" class="mini ichip" data-d="pick" aria-label="Pick a date"></button><button type="button" class="mini ichip" data-d="time" aria-label="Add a time"></button></div>
-  <div class="hint dhint" id="dhint" hidden></div>
-  <input type="date" class="sr" id="addDate" tabindex="-1" aria-hidden="true"><input type="time" class="sr" id="addTime" tabindex="-1" aria-hidden="true">`;
-const selDate = T => addSel.mode === 'pick' ? addSel.date : addSel.mode ? presetDate(addSel.mode, T) : '';
-function refreshDchips() {
-  const box = $('#dchips'), T = todayStr(), d = selDate(T);
-  $$('[data-d]', box).forEach(b => b.setAttribute('aria-pressed', b.dataset.d === 'time' ? !!addSel.time : addSel.mode === b.dataset.d));
-  $('[data-d="pick"]', box).innerHTML = addSel.mode === 'pick' ? esc(dateLabel(d, T)) : SVG_CAL;
-  $('[data-d="time"]', box).innerHTML = addSel.time ? esc(addSel.time) : SVG_CLOCK;
-  const h = $('#dhint'); h.textContent = d ? `Due ${inText(dateLabel(d, T))}${addSel.time ? ` · ${addSel.time}` : ''}` : ''; h.hidden = !d;
 }
 // "2 overdue · 1 today" with the overdue part in red, parts with zero left out; '' when both are zero.
 const dueText = c => [c.over ? `<span class="over">${c.over} overdue</span>` : '', c.today ? `${c.today} today` : ''].filter(Boolean).join(' · ');
 const nums = parts => parts.filter(([n]) => n).map(([n, t]) => `<b>${n}</b> ${t}`).join(' · ');
-// The To-do tab's summary card; none while the tab is empty.
+// The To-do tab's summary: one line ("3 overdue · 2 today · 1 upcoming", or All clear), what was done today
+// on the right, and a bar of done today against done and due; none while the tab is empty.
 function todoSummaryHtml() {
   const its = todoTabItems(); if (!its.length) return '';
-  const s = todoSummary(its, todayStr()), due = s.over + s.today, total = s.doneToday + due, rest = nums([[s.doneToday, 'done today'], [s.up, 'upcoming'], [s.nodate, 'no date']]);
-  return `<div class="card sum"><div class="label">Due today</div><div class="big">${due || 'All clear'}</div>${due ? `<div class="sub">${dueText(s)}</div>` : ''}${total ? bar(pct(s.doneToday, total)) : ''}${rest ? `<div class="sub">${rest}</div>` : ''}</div>`;
+  const s = todoSummary(its, todayStr()), due = s.over + s.today, total = s.doneToday + due;
+  const line = [dueText(s), s.up ? `${s.up} upcoming` : ''].filter(Boolean).join(' · ') || 'All clear';
+  return `<div class="card sum compact" id="todoSum"><span class="nm">${line}</span><span class="rval">${s.doneToday ? `${s.doneToday} done today` : ''}</span>${total ? bar(pct(s.doneToday, total)) : ''}</div>`;
 }
 // The Checklists and Watch & read tabs: a summary card and a card per list of the tab's kind.
 function listsTabHtml(kind) {
@@ -825,8 +813,10 @@ function whenVal(i, T, date) {
   const t = date ? `${dateLabel(i.due, T)}${i.time ? ` · ${i.time}` : ''}` : i.time || '';
   return t ? `<span class="rval${i.due < T ? ' over' : ''}">${esc(t)}</span>` : '';
 }
-const tickBox = box => `<span class="tick${box ? ' box' : ''}">${SVG_CHECK}</span>`;
-const itemRow = (i, open, T) => `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${!open}">${tickBox(true)}<span class="rtext"><b>${esc(i.title)}</b>${i.note ? `<small>${esc(i.note)}</small>` : ''}</span>${whenVal(i, T, true)}</button>${open ? grip(i.title) : ''}</li>`;
+// An item row has two targets: the box or circle (tick, or a title's next step) and the rest (edit sheet).
+const tickBtn = (i, box, pressed, label) => `<button type="button" class="tickbtn" data-do="tick" aria-pressed="${pressed}" aria-label="${label} ${esc(i.title)}"><span class="tick${box ? ' box' : ''}">${SVG_CHECK}</span></button>`;
+const editBtn = inner => `<button type="button" class="rmain" data-do="edit">${inner}</button>`;
+const itemRow = (i, open, T) => `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}">${tickBtn(i, true, !open, 'Got')}${editBtn(`<span class="rtext"><b>${esc(i.title)}</b>${i.note ? `<small>${esc(i.note)}</small>` : ''}</span>${whenVal(i, T, true)}`)}${open ? grip(i.title) : ''}</li>`;
 // A row of the To-do tab: a task (circle; repeat rule and note) or a dated checklist item (box; its list's
 // dot and name, then the note). Date and time sit on the right.
 function todoRow(i, T, {grip: g = false, date = true} = {}) {
@@ -834,16 +824,16 @@ function todoRow(i, T, {grip: g = false, date = true} = {}) {
   if (!task) parts.push(`${dot(S.lists[i.list])}${esc(S.lists[i.list].name)}`);
   if (i.rep && repLabel(i.rep)) parts.push(`↻ ${esc(repLabel(i.rep))}`);
   if (i.note) parts.push(esc(i.note));
-  return `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${!open}">${tickBox(!task)}<span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span>${whenVal(i, T, date)}</button>${g ? grip(i.title) : ''}</li>`;
+  return `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}">${tickBtn(i, !task, !open, task ? 'Done' : 'Got')}${editBtn(`<span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span>${whenVal(i, T, date)}`)}${g ? grip(i.title) : ''}</li>`;
 }
-const section = (title, id, rows) => rows ? `<div class="section">${title}</div><ul class="rows" id="${id}" aria-label="${title}">${rows}</ul>` : '';
+const section = (title, id, rows, act = '') => rows ? `<div class="sechead"><div class="section">${title}</div>${act}</div><ul class="rows" id="${id}" aria-label="${title}">${rows}</ul>` : '';
 function todoTabHtml() {
   const T = todayStr(), its = todoTabItems(), s = todoSections(its, T), open = s.over.length + s.today.length + s.up.length + s.nodate.length;
   const doneOpen = !!(S.ui.got && S.ui.got[TODO_ID]);
   let h = '';
-  if (!its.length) h += '<div class="empty"><b>Nothing to do yet</b>Type above to add.</div>';
+  if (!its.length) h += '<div class="empty"><b>Nothing to do yet</b>Tap + to add a task.</div>';
   else if (!open) h += '<div class="empty"><b>All done.</b></div>';
-  h += section('Overdue', 'overRows', s.over.map(i => todoRow(i, T)).join(''));
+  h += section('Overdue', 'overRows', s.over.map(i => todoRow(i, T)).join(''), '<button type="button" class="mini" data-do="moveover">Move to today</button>');
   h += section('Today', 'todayRows', s.today.map(i => todoRow(i, T, {date: false})).join(''));
   h += section('Upcoming', 'upRows', s.up.map(i => todoRow(i, T)).join(''));
   h += section('No date', 'nodateRows', s.nodate.map(i => todoRow(i, T, {grip: true})).join(''));
@@ -861,12 +851,13 @@ function mediaRow(i) {
   if (knownType(i.type)) parts.push(TYPES[i.type][0]);
   if (i.note) parts.push(esc(i.note));
   const stars = done && okRating(i.rating) ? `<span class="rval rstars" aria-label="${i.rating} of ${MAX_STARS} stars">${starText(i.rating)}</span>` : '';
-  return `<li class="it${done ? ' mdone' : ''}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${done}">${tickBox(false)}<span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span>${stars}</button>${done ? '' : grip(i.title)}</li>`;
+  const step = s === 'want' ? 'Start' : s === 'doing' ? 'Finish' : 'Rate';
+  return `<li class="it${done ? ' mdone' : ''}" data-id="${esc(i.id)}">${tickBtn(i, false, done, step)}${editBtn(`<span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span>${stars}`)}${done ? '' : grip(i.title)}</li>`;
 }
-const MEDIA_EMPTY = {want: ['Nothing on the list', 'Type above to add.'], doing: ['Nothing started', 'Tap a title in Want to start it.'], done: ['Nothing finished yet', '']};
+const MEDIA_EMPTY = {want: ['Nothing on the list', 'Tap + to add.'], doing: ['Nothing started', 'Tap the circle of a title in Want to start it.'], done: ['Nothing finished yet', '']};
 function mediaHtml(l) {
   const its = itemsOf(l.id), show = showOf(l.id), rows = mediaSort(its, show);
-  if (!its.length) return '<div class="empty"><b>Nothing here yet</b>Add a movie, series or book above.</div>';
+  if (!its.length) return '<div class="empty"><b>Nothing here yet</b>Tap + to add a movie, series or book.</div>';
   if (!rows.length) return `<div class="empty"><b>${MEDIA_EMPTY[show][0]}</b>${MEDIA_EMPTY[show][1]}</div>`;
   return `<ul class="rows" id="mediaRows" aria-label="${STATUS_LABEL[show]}">${rows.map(mediaRow).join('')}</ul>`;
 }
@@ -1305,7 +1296,8 @@ function bindLockSettings(body) {
 // then the list (back to its tab), then leaves the app.
 function openList(id) {
   history.pushState({scr: id}, ''); cur = id; render(); scrollTo(0, 0);
-  if (!itemsOf(id).length) $('#addIn').focus();
+  // An empty checklist starts with its add box focused; a watch and read list adds through +.
+  const box = $('#addIn'); if (box && !itemsOf(id).length) box.focus();
 }
 // A tap on the open tab only scrolls to the top.
 function switchTab(t) {
@@ -1318,7 +1310,7 @@ $('#tabbar').addEventListener('click', e => { const b = e.target.closest('[data-
 function openShortcut() {
   history.replaceState(null, '', location.pathname);
   cur = null; S.ui.tab = 'todo'; save();
-  setTimeout(() => { const a = $('#addIn'); if (appLocked) lockFocus = a; else a.focus(); });   // locked: the focus waits for Unlock
+  setTimeout(() => { openNew(); if (appLocked) lockFocus = $('#itTitle'); });   // locked: the focus waits for Unlock
 }
 addEventListener('popstate', () => { cur = (history.state && history.state.scr) || null; render(); });
 // After midnight Today, Overdue, the summary and the badge move on when the app comes back to the foreground.
@@ -1377,28 +1369,11 @@ function advance(id) {
   edit('items', id, {status: 'done', done: Date.now()});
   openRate(id, () => { const r = S.items[id].rating; toast(`Done: ${it.title}${okRating(r) ? ` ${starText(r)}` : ''}`, 'Undo', undo({status: s, done: it.done ?? null, rating: it.rating ?? null})); });
 }
-// Adds a title. The To-do tab: a new task in the fixed list with the chosen date and time, on top of the open
-// tasks (duplicates allowed). Checklist: a title already open there is not added twice; a ticked one is
-// unticked, without its old date.
+// Adds an item from a checklist's add box: a title already open there is not added twice; a ticked one is
+// unticked, without its old date. Tasks and titles are added through the item sheet (openNew).
 function addTitle(raw) {
   const title = norm(raw); if (!title) return false;
-  if (!cur) {
-    ensureTodoList();
-    const first = todoItems().filter(isOpen).sort(byOrder)[0];
-    put('items', {list: TODO_ID, title, note: '', done: null, order: between(null, first ? first.order : null), due: selDate(todayStr()), time: addSel.time, rep: null, log: []});
-    return true;
-  }
-  const l = listOf(cur); if (!l) return false;
-  if (l.kind === 'media') {
-    // Media: the open tab's status and the chosen type, on top of that tab; the same title of the same type
-    // is not added twice (the book and the film of one story are two titles).
-    const k = tkey(title), its = itemsOf(cur), show = showOf(cur);
-    const same = its.find(i => tkey(i.title) === k && i.type === addType);
-    if (same) { toast(`${same.title} is already on the list`); return true; }
-    const first = its.find(i => tabOf(i) === show);
-    put('items', {list: cur, title, note: '', done: show === 'done' ? Date.now() : null, order: between(null, first ? first.order : null), type: addType, status: show, rating: null});
-    return true;
-  }
+  const l = listOf(cur); if (!l || l.kind !== 'check') return false;
   const k = tkey(title), its = itemsOf(cur);
   const same = its.find(i => isOpen(i) && tkey(i.title) === k) || its.find(i => tkey(i.title) === k);
   if (same && isOpen(same)) toast(`${same.title} is already on the list`);
@@ -1412,6 +1387,14 @@ function uncheckAll() {
   const prev = got.map(i => [i.id, {done: i.done, ...(i.due || i.time ? {due: i.due || '', time: i.time || ''} : {})}]);
   got.forEach(i => edit('items', i.id, {done: null, ...undated(i)}));
   toast(`Unchecked ${got.length} item${got.length > 1 ? 's' : ''}`, 'Undo', () => prev.forEach(([id, f]) => { if (S.items[id]) edit('items', id, f); }));
+}
+// Move to today: every overdue task and dated checklist item gets today's date, time kept; a repeating task
+// moves its `due` only (nothing was done). Undo puts each date back.
+function moveOverdue() {
+  const T = todayStr(), over = todoSections(todoTabItems(), T).over; if (!over.length) return;
+  const prev = over.map(i => [i.id, i.due]);
+  over.forEach(i => edit('items', i.id, {due: T}));
+  toast(`Moved ${over.length} to today`, 'Undo', () => prev.forEach(([id, due]) => { const i = S.items[id]; if (i && !i.deleted && i.due === T) edit('items', id, {due}); }));
 }
 function showSugg() {
   const inp = $('#addIn'), box = $('#sugg'); if (!inp || !box) return;
@@ -1430,10 +1413,6 @@ view.addEventListener('contextmenu', e => {
 view.addEventListener('click', e => {
   const chip = e.target.closest('#sugg [data-label]');
   if (chip) { const inp = $('#addIn'); addTitle(chip.dataset.label); inp.value = ''; inp.focus(); showSugg(); return; }
-  const dc = e.target.closest('#dchips [data-d]');
-  if (dc) { dateChip(dc.dataset.d); return; }
-  const tc = e.target.closest('#tchips [data-t]');
-  if (tc) { addType = tc.dataset.t; refreshMedia(listOf(cur)); return; }
   const tab = e.target.closest('#mfilter [data-s]');
   if (tab) { (S.ui.show || (S.ui.show = {}))[cur] = tab.dataset.s; save(); render(); return; }
   const b = e.target.closest('[data-do]'); if (!b || lpGuard) return;
@@ -1441,28 +1420,13 @@ view.addEventListener('click', e => {
   const a = b.dataset.do;
   if (a === 'open') { if (listOf(id)) openList(id); }
   else if (a === 'tick') tick(id);
+  else if (a === 'edit') openItem(id);
+  else if (a === 'moveover') moveOverdue();
   else if (a === 'got') { const k = cur || TODO_ID; (S.ui.got || (S.ui.got = {}))[k] = !S.ui.got[k]; save(); render(); }
   else if (a === 'uncheck') uncheckAll();
 });
-// Date chips: a preset is chosen or, when pressed, clears date and time; the calendar and clock open
-// Android's pickers (inside the tap, which showPicker needs); the time chip clears only the time.
-function openPicker(el) { try { el.showPicker(); } catch (e) { el.focus(); el.click(); } }
-function dateChip(k) {
-  if (k === 'time') { if (addSel.time) addSel.time = ''; else { openPicker($('#addTime')); return; } }
-  else if (addSel.mode === k) addSel = {mode: null, date: '', time: ''};
-  else if (k === 'pick') { openPicker($('#addDate')); return; }
-  else addSel = {...addSel, mode: k, date: ''};
-  refreshDchips();
-}
-view.addEventListener('change', e => {
-  const t = e.target;
-  if (t.id === 'addDate' && t.value) addSel = {...addSel, mode: 'pick', date: t.value};
-  else if (t.id === 'addTime' && t.value) addSel = {...addSel, time: t.value, mode: addSel.mode || 'today'};
-  else return;
-  t.value = ''; refreshDchips(); $('#addIn').focus();
-});
 // Chips keep the focus in the add box, so the keyboard stays open.
-['pointerdown', 'mousedown'].forEach(t => view.addEventListener(t, e => { if (e.target.closest('#sugg, #dchips, #tchips')) e.preventDefault(); }));
+['pointerdown', 'mousedown'].forEach(t => view.addEventListener(t, e => { if (e.target.closest('#sugg')) e.preventDefault(); }));
 view.addEventListener('focusin', e => { if (e.target.id === 'addIn') showSugg(); });
 view.addEventListener('input', e => { if (e.target.id === 'addIn') showSugg(); });
 view.addEventListener('focusout', e => {
@@ -1492,14 +1456,36 @@ let itemId = null;
 // daysTouched: a weekday was tapped (or the rule has its own days); until then the weekday follows the date.
 let repLocked = false, repTouched = false, daysTouched = false;
 $('#wkdays').innerHTML = DOW.map((d, k) => `<button type="button" class="mini" data-wd="${k + 1}" aria-label="${DOW_LONG[k]}" aria-pressed="false">${d[0]}</button>`).join('');
+// + on the To-do tab (a task) or on a watch and read list (a title): the item sheet, empty, with Add and Add
+// another; the title has the focus, so the keyboard is up. A new title gets the open tab's status and the
+// type of the list's newest title.
+let newKind = null;   // 'todo' | 'media' while the sheet adds, null while it edits
+function openNew() {
+  const l = listOf(cur), media = !!l && l.kind === 'media'; if (cur && !media) return;
+  newKind = media ? 'media' : 'todo';
+  const blank = media ? {list: cur, title: '', type: newestType(cur), status: showOf(cur)} : {list: TODO_ID, title: '', due: '', time: '', rep: null};
+  fillItem(blank, newKind, true);
+  $('#itemHead').textContent = media ? 'New title' : 'New task';
+  openDlg($('#itemDlg')); $('#itTitle').focus();
+}
 function openItem(id) {
   const it = S.items[id]; if (!it || it.deleted) return;
-  itemId = id; $('#itTitle').value = it.title; $('#itNote').value = it.note || ''; $('#itErr').textContent = ''; $('#repErr').textContent = '';
-  const todo = isTodo(it), media = isMedia(it), dated = todo || isCheck(it);
+  newKind = null; fillItem(it, kindOf(it), false);
+  openDlg($('#itemDlg'));
+}
+// Fills the sheet from a record (a blank one when adding) of a list of this kind. The kind is passed in: the
+// To-do tab's list record may not exist yet when the first task is added.
+function fillItem(it, kind, adding) {
+  itemId = adding ? null : it.id;
+  $('#itDelete').hidden = adding; $('#itAddMore').hidden = !adding; $('#itSave').textContent = adding ? 'Add' : 'Save';
+  $('#itTitleLbl').textContent = adding ? 'Title' : 'Name';
+  $('#itTitle').value = it.title; $('#itNote').value = it.note || ''; $('#itErr').textContent = ''; $('#repErr').textContent = '';
+  const todo = kind === 'todo', media = kind === 'media', dated = todo || kind === 'check';
   // A checklist item gets Date and Time (it then shows in To-do), no repeat.
   $('#todoFields').hidden = !dated; $('#repField').hidden = !todo; $('#itDueHint').hidden = todo; $('#mediaFields').hidden = !media;
   $('#itemHead').textContent = todo ? 'Task' : 'Item';
   if (media) openMediaFields(it);
+  $('#itStatusField').hidden = adding; if (adding) $('#itStarsField').hidden = true;
   if (dated) {
     const rep = it.rep || null, T = todayStr();
     repLocked = !!rep && !knownUnit(rep.unit); repTouched = false; daysTouched = !!(rep && rep.days && rep.days.length);
@@ -1514,7 +1500,6 @@ function openItem(id) {
     $('#itLog').hidden = !log.length;
     repUi();
   }
-  openDlg($('#itemDlg'));
 }
 const repUnitSel = () => ($('#repChips input:checked') || {}).value || '';
 const repFromSel = () => $('#repFrom [aria-selected="true"]').dataset.f;
@@ -1597,7 +1582,7 @@ function openMediaFields(it) {
 }
 $('#itType').addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return;
-  mSheet.type = b.dataset.t; mSheet.touched.type = true; segSel('#itType', mSheet.type); $('#itemHead').textContent = mediaHead(mSheet.type);
+  mSheet.type = b.dataset.t; mSheet.touched.type = true; segSel('#itType', mSheet.type); if (!newKind) $('#itemHead').textContent = mediaHead(mSheet.type);
 });
 $('#itStatus').addEventListener('click', e => {
   const b = e.target.closest('[data-s]'); if (!b) return;
@@ -1622,10 +1607,39 @@ function mediaFields(it) {
   }
   return f;
 }
+// Adds a task or a title from the sheet: a task on top of the open tasks (duplicates allowed); a title on top
+// of its tab, not twice with the same type (the book and the film of one story are two titles). Another
+// keeps the sheet open for the next one, with the date, time and type kept. Returns false with the error
+// shown when the sheet can't be added.
+function addFromSheet(another) {
+  const title = norm($('#itTitle').value), media = newKind === 'media';
+  if (media && !listOf(cur)) { closeDlg($('#itemDlg')); return false; }   // the list went away meanwhile (a merge)
+  if (!title) { $('#itErr').textContent = `Give the ${media ? mediaNoun(mSheet.type) : 'task'} a name.`; $('#itTitle').focus(); return false; }
+  const note = $('#itNote').value.trim();
+  if (media) {
+    const its = itemsOf(cur), k = tkey(title), type = mSheet.type, show = showOf(cur);
+    const same = its.find(i => tkey(i.title) === k && i.type === type);
+    if (same) { $('#itErr').textContent = `${same.title} is already on the list.`; return false; }
+    const first = its.find(i => tabOf(i) === show);
+    put('items', {list: cur, title, note, done: show === 'done' ? Date.now() : null, order: between(null, first ? first.order : null), type, status: show, rating: null});
+  } else {
+    const t = todoFields({due: '', rep: null}); if (!t) return false;
+    ensureTodoList();
+    const first = todoItems().filter(isOpen).sort(byOrder)[0];
+    put('items', {list: TODO_ID, title, note, done: null, order: between(null, first ? first.order : null), ...t, log: []});
+  }
+  if (!another) { closeDlg($('#itemDlg')); return true; }
+  toast(`Added ${title}`);
+  $('#itTitle').value = ''; $('#itNote').value = ''; $('#itErr').textContent = ''; $('#repErr').textContent = '';
+  $('#rep-').checked = true; repTouched = false; repUi();
+  $('#itTitle').focus();
+  return true;
+}
 // Writes only when a field changed. Saving a repeat on a completed task reopens it: a repeating task never
 // sits in Done.
 function saveItem() {
   if (!$('#itemDlg').open) return;
+  if (newKind) { addFromSheet(false); return; }
   const it = S.items[itemId], todo = isTodo(it), media = isMedia(it), title = norm($('#itTitle').value);
   if (!title) { $('#itErr').textContent = `Give the ${todo ? 'task' : media ? mediaNoun(mSheet.type) : 'item'} a name.`; return; }
   let f = {title, note: $('#itNote').value.trim()};
@@ -1642,6 +1656,8 @@ function saveItem() {
   if (Object.keys(f).some(k => val(f, k) !== val(it, k))) edit('items', itemId, f);
 }
 $('#itSave').addEventListener('click', saveItem);
+$('#itAddMore').addEventListener('click', () => { if ($('#itemDlg').open && newKind) addFromSheet(true); });
+$('#addBtn').addEventListener('click', openNew);
 $('#itDelete').addEventListener('click', () => {
   if (!$('#itemDlg').open) return;
   const id = itemId; closeDlg($('#itemDlg'));
