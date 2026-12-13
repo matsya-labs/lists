@@ -108,26 +108,29 @@ dialog::backdrop{background:var(--ml-backdrop)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (min-width:960px){:root{--maxw:900px}}
 /* ===== [app] styles ===== */
+:root{--tabh:64px}
 .rows{list-style:none;margin:10px 0;padding:0;background:var(--surface);border:1px solid var(--ring);border-radius:16px}
-.rows>li{position:relative;display:flex;align-items:stretch;min-height:56px;background:var(--surface);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rows>li,.cards>li{position:relative;display:flex;align-items:stretch;min-height:52px;background:var(--surface);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rows>li+li{border-top:1px solid var(--line)}
 .rows>li:first-child{border-radius:16px 16px 0 0}
 .rows>li:last-child{border-radius:0 0 16px 16px}
 .rows>li:only-child{border-radius:16px}
-.rows>li.shift{transition:transform .12s}
-.rows>li.dragging{z-index:3;border-radius:12px;box-shadow:0 6px 20px var(--ml-shadow)}
-.rmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:transparent;text-align:left;padding:8px 4px 8px 14px;min-height:56px;border-radius:inherit}
+.rows>li.shift,.cards>li.shift{transition:transform .12s}
+.rows>li.dragging,.cards>li.dragging{z-index:3;border-radius:12px;box-shadow:0 6px 20px var(--ml-shadow)}
+.rmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:transparent;text-align:left;padding:10px 4px 10px 14px;min-height:52px;border-radius:inherit}
 .rtext{flex:1;min-width:0}
-.rtext b{display:block;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rtext b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rtext small{display:block;color:var(--ink2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rval{flex:none;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink);padding-right:10px}
+.rstars{color:var(--accent);letter-spacing:1px}
 .grip{flex:none;width:44px;border:0;background:transparent;color:var(--ink2);display:grid;place-items:center;touch-action:none;cursor:grab}
 .grip svg{width:20px;height:20px}
 .tick{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
+.tick.box{border-radius:7px}
 .tick svg{width:16px;height:16px;visibility:hidden}
-.it.done .tick{background:var(--accent)}
-.it.done .tick svg{visibility:visible}
+.it.done .tick,.it.mdone .tick{background:var(--accent)}
+.it.done .tick svg,.it.mdone .tick svg{visibility:visible}
 .it.done .rtext b{color:var(--ink2);text-decoration:line-through;font-weight:450}
-.lrow.muted .rtext{opacity:.55}
 .addbar{position:sticky;top:var(--hdrh,61px);z-index:4;background:var(--page);margin:0 -16px;padding:10px 16px 6px}
 .sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:84px;overflow:hidden}
 .sugg .mini{min-height:38px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -143,26 +146,68 @@ dialog::backdrop{background:var(--ml-backdrop)}
 .ichip svg{width:18px;height:18px}
 .dhint{margin:6px 2px 0}
 .over{color:var(--danger)}
-.strip{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;margin:10px 0;padding:10px 14px;background:var(--surface);border:1px solid var(--ring);border-radius:16px;text-align:left;font-size:15px}
-.strip span{flex:1}
-.strip svg{width:18px;height:18px;color:var(--ink2)}
-.kindseg{margin-bottom:12px}
 .sheetchips{margin:0 0 8px}
 .repevery{gap:10px;margin-top:10px}
 .repevery .inp{width:72px;flex:none}
 .wkdays{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 0}
 .wkdays .mini{min-width:40px;padding:7px 0}
-.kindseg,.mfilter{display:flex}
-.kindseg button,.mfilter button{flex:1;padding:7px 6px}
-.mfilter{margin-top:8px}
+.mfilter{display:flex;margin-top:8px}
+.mfilter button{flex:1;padding:7px 6px}
 .stars{display:flex;gap:4px}
 .stars button{width:44px;height:44px;border:0;background:transparent;display:grid;place-items:center;color:var(--ink2)}
 .stars button svg{width:30px;height:30px;fill:none}
 .stars button.on{color:var(--accent)}
 .stars button.on svg{fill:currentColor}
-.rate{color:var(--accent)}
-.it.mdone .tick{background:var(--accent)}
-.it.mdone .tick svg{visibility:visible}
+/* list colours: a name on the record, a theme category colour on screen */
+[data-color="purple"]{--lc:var(--ml-cat-1)} [data-color="red"]{--lc:var(--ml-cat-2)} [data-color="teal"]{--lc:var(--ml-cat-3)} [data-color="amber"]{--lc:var(--ml-cat-4)}
+[data-color="pink"]{--lc:var(--ml-cat-5)} [data-color="green"]{--lc:var(--ml-cat-6)} [data-color="blue"]{--lc:var(--ml-cat-7)} [data-color="orange"]{--lc:var(--ml-cat-9)}
+.sw{display:inline-block;flex:none;width:12px;height:12px;border-radius:4px;background:var(--lc)}
+#appTitle .sw{margin-right:10px;vertical-align:1px}
+.rtext small .sw{width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.swatches{display:flex;flex-wrap:wrap;gap:14px;padding:6px 0 14px}
+.swatch{width:48px;height:48px;border-radius:50%;border:0;background:var(--lc)}
+.swatch[aria-checked="true"]{outline:3px solid var(--ink);outline-offset:3px}
+/* summary cards (from Spends) */
+.sum .label{color:var(--ink2);font-size:13px}
+.sum .big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:2px 0;font-variant-numeric:tabular-nums}
+.sum .sub{color:var(--ink2);font-size:13px}
+.sum .sub b{color:var(--ink);font-weight:600}
+.bar{display:block;height:8px;background:var(--track);border-radius:4px;overflow:hidden;margin:10px 0 8px}
+.bar>span{display:block;height:100%;border-radius:4px;background:var(--lc,var(--accent))}
+.sum.compact{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;padding:12px 14px;margin:12px 0 0}
+.sum.compact .nm{font-weight:600}
+.sum.compact .rval{padding:0}
+.sum.compact .bar{grid-column:1/-1;margin:8px 0 0}
+/* list cards on the Checklists and Watch & read tabs */
+.cards{list-style:none;margin:10px 0;padding:0;display:grid;gap:10px}
+.cards>li{border:1px solid var(--ring);border-radius:16px}
+.lcard .rmain{padding:14px 4px 14px 16px}
+.lcard .l1{display:flex;align-items:center;gap:10px}
+.lcard .l1 b{flex:1;min-width:0;font-size:17px;font-weight:650}
+.lcard .rval{padding:0}
+.lcard small{margin-top:3px}
+.lcard .bar{height:6px;margin:10px 0 0}
+/* bottom bar on the tab roots; the FAB and the toast move above it */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line)}
+.tabbar button{flex:1;min-height:48px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--ink2);font-size:12px;font-weight:600}
+.tabbar .ic{position:relative;width:60px;height:30px;border-radius:15px;display:grid;place-items:center}
+.tabbar svg{width:22px;height:22px}
+.tabbar button[aria-current="page"]{color:var(--ink)}
+.tabbar button[aria-current="page"] .ic{background:var(--wash);color:var(--accent)}
+.tabbar .badge{top:-4px;right:4px}
+body[data-tab] .titlebar h1{font-size:24px}
+body[data-tab] .wrap{padding-bottom:calc(var(--tabh) + 96px + env(safe-area-inset-bottom))}
+body[data-tab] .fab{bottom:calc(var(--tabh) + 16px + env(safe-area-inset-bottom))}
+body[data-tab] .toast{bottom:calc(var(--tabh) + 12px + env(safe-area-inset-bottom))}
+body[data-tab="check"] .toast,body[data-tab="media"] .toast{bottom:calc(var(--tabh) + 88px + env(safe-area-inset-bottom))}
+/* [app] lock screen: covers everything, also an open sheet and the bottom bar (top layer, opened last) */
+dialog.lock{margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;background:var(--page);box-shadow:none}
+dialog.lock::backdrop{background:var(--page)}
+.lockin{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:100%;padding:24px;text-align:center}
+.lockin h2{margin:0 0 8px;font-size:20px}
+.lockin img{border-radius:18px}
+.lockin .btn{min-width:200px}
+.lockin .btn svg{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -192,6 +237,13 @@ dialog::backdrop{background:var(--ml-backdrop)}
 
 <main class="wrap" id="view" aria-live="polite"></main>
 
+<!-- ===== [app] bottom bar (tab roots only) ===== -->
+<nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
+  <button type="button" data-tab="todo"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span class="badge" id="todoBadge" hidden></span></span>To-do</button>
+  <button type="button" data-tab="check"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10"/><rect x="3.5" y="4" width="4" height="4" rx="1"/><rect x="3.5" y="10" width="4" height="4" rx="1"/><rect x="3.5" y="16" width="4" height="4" rx="1"/></svg></span>Checklists</button>
+  <button type="button" data-tab="media"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span>Watch &amp; read</button>
+</nav>
+
 <!-- ===== [app] dialogs ===== -->
 <button class="fab" id="newListBtn" aria-label="New list" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -201,7 +253,6 @@ dialog::backdrop{background:var(--ml-backdrop)}
   <div class="dlg">
     <div class="dlghead"><h2 id="nameTitle">New list</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dlgbody">
-      <div class="seg kindseg" id="kindSeg" role="tablist" aria-label="Kind of list" hidden><button type="button" role="tab" data-k="check">Checklist</button><button type="button" role="tab" data-k="todo">To-do</button><button type="button" role="tab" data-k="media">Watch &amp; read</button></div>
       <input class="inp" id="nameIn" aria-label="List name" maxlength="80" enterkeyhint="done" autocomplete="off">
       <div class="err" id="nameErr" role="alert"></div>
     </div>
@@ -224,10 +275,11 @@ dialog::backdrop{background:var(--ml-backdrop)}
       <div id="todoFields" hidden>
         <div class="field"><span class="flabel" id="itDueLbl">Date</span>
           <div class="sugg sheetchips" id="itDchips"><button type="button" class="mini" data-sd="today">Today</button><button type="button" class="mini" data-sd="tomorrow">Tomorrow</button><button type="button" class="mini" data-sd="weekend">Weekend</button></div>
-          <div class="row2"><input type="date" class="inp" id="itDue" aria-labelledby="itDueLbl"><button type="button" class="btn" id="itDueClear">No date</button></div></div>
+          <div class="row2"><input type="date" class="inp" id="itDue" aria-labelledby="itDueLbl"><button type="button" class="btn" id="itDueClear">No date</button></div>
+          <div class="hint" id="itDueHint" hidden>Shows in To-do</div></div>
         <div class="field"><label for="itTime">Time</label>
           <div class="row2"><input type="time" class="inp" id="itTime"><button type="button" class="btn" id="itTimeClear">No time</button></div></div>
-        <div class="field"><span class="flabel">Repeat</span>
+        <div class="field" id="repField"><span class="flabel">Repeat</span>
           <div class="chips" id="repChips" role="radiogroup" aria-label="Repeat">
             <input type="radio" name="rep" id="rep-" value="" checked><label for="rep-">Never</label>
             <input type="radio" name="rep" id="rep-d" value="d"><label for="rep-d">Daily</label>
@@ -262,7 +314,25 @@ dialog::backdrop{background:var(--ml-backdrop)}
   <div class="dlg">
     <div class="dlghead"><h2 id="rateTitle">Rate</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dlgbody"><div class="stars" id="rateStars" role="group" aria-label="Rating"></div></div>
-    <div class="dlgfoot"><span class="spacer"></span><button type="button" class="btn" id="rateSkip">Skip</button></div>
+    <div class="dlgfoot"><button type="button" class="btn" id="rateBack">Back to Doing</button><span class="spacer"></span><button type="button" class="btn" id="rateSkip">Skip</button></div>
+  </div>
+</dialog>
+
+<dialog id="colorDlg" class="sheet" aria-labelledby="colorTitle">
+  <div class="dlg">
+    <div class="dlghead"><h2 id="colorTitle">Colour</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dlgbody"><div class="swatches" id="colorBody" role="radiogroup" aria-label="List colour"></div></div>
+  </div>
+</dialog>
+
+<!-- ===== [app] lock screen ===== -->
+<dialog id="lockDlg" class="lock" aria-labelledby="lockTitle">
+  <div class="lockin">
+    <img src="icon.svg" alt="" width="72" height="72">
+    <h2 id="lockTitle">Lists is locked</h2>
+    <button type="button" class="btn primary" id="lockBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Unlock</button>
+    <div class="err" id="lockErr" role="alert"></div>
+    <button type="button" class="btn" id="lockReset" hidden>Set up the lock again</button>
   </div>
 </dialog>
 
@@ -287,7 +357,7 @@ dialog::backdrop{background:var(--ml-backdrop)}
 <script>
 'use strict';
 /* ===== [app] config ===== */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '2.0.0';
 const APP = {
   id: 'lists', name: 'Lists',            // file app tag, picker id, localStorage prefix
   db: 'lists',                           // IndexedDB name; never change after the first publish
@@ -361,8 +431,7 @@ function remove(map, id) {
 }
 
 /* ===== [app] model (pure helpers on S, no DOM) ===== */
-const KNOWN = ['check', 'todo', 'media'];    // list kinds this build can open
-const NEWER = `Needs a newer version of ${APP.name}`;   // shown for a list of a kind not in KNOWN
+const NEWER = `Needs a newer version of ${APP.name}`;   // shown for a value a newer build wrote
 const norm = s => String(s ?? '').trim().replace(/\s+/g, ' ');
 const tkey = s => norm(s).toLowerCase();     // titles match case- and space-insensitively
 // Equal `order` from two devices still sorts the same everywhere.
@@ -372,8 +441,12 @@ const allLists = () => live('lists').sort(byOrder);
 // Items of a deleted or unknown list are never shown: deleting a list tombstones only the list.
 const itemsOf = id => listOf(id) ? live('items').filter(i => i.list === id).sort(byOrder) : [];
 const isOpen = i => i.done == null;
-const isTodo = it => (S.lists[it.list] || {}).kind === 'todo';
-const isMedia = it => (S.lists[it.list] || {}).kind === 'media';
+const kindOf = it => S.lists[it.list].kind;   // every item's list record exists: lists are never purged
+const isTodo = it => kindOf(it) === 'todo';
+const isCheck = it => kindOf(it) === 'check';
+const isMedia = it => kindOf(it) === 'media';
+// A checklist item that comes back for a new round loses its date, so last week's dates don't show as overdue.
+const undated = i => i.due || i.time ? {due: '', time: ''} : {};
 // The open tab of a media list (local, never synced), Want by default.
 const showOf = id => { const v = S.ui.show && S.ui.show[id]; return STATUS.includes(v) ? v : 'want'; };
 // The type chip a media bar starts with: the newest title's type, Movie in an empty list.
@@ -387,15 +460,30 @@ function mediaCounts(listId) {
   for (const i of itemsOf(listId)) c[tabOf(i)]++;
   return c;
 }
-const todoLists = () => allLists().filter(l => l.kind === 'todo');
-// Overdue and Today counts of one to-do list, or of all of them.
-function dueCounts(listId) {
-  const T = todayStr(), c = {over: 0, today: 0};
-  for (const l of listId ? [listOf(listId)] : todoLists()) for (const i of itemsOf(l.id)) {
-    if (!isOpen(i) || !i.due) continue;
-    if (i.due < T) c.over++; else if (i.due === T) c.today++;
-  }
-  return c;
+// The bottom bar's tabs. The open one is local (S.ui.tab, never synced); a value this build doesn't offer
+// reads as To-do. A list tab shows the lists of its kind; lists of a kind this build doesn't know show on none.
+const TABS = ['todo', 'check', 'media'];
+const TAB_LABEL = {todo: 'To-do', check: 'Checklists', media: 'Watch & read'};
+const tabOfUi = () => TABS.includes(S.ui.tab) ? S.ui.tab : 'todo';
+const listsOfKind = kind => allLists().filter(l => l.kind === kind);
+// Tasks added in the To-do tab go into one fixed list, the same id on every device, so two devices that each
+// add their first task make one list record. To-do lists of 1.0 are shown with it.
+const TODO_ID = 'todo';
+const todoItems = () => listsOfKind('todo').flatMap(l => itemsOf(l.id));
+// Checklist items with a date show in the To-do tab too.
+const datedChecks = () => listsOfKind('check').flatMap(l => itemsOf(l.id)).filter(i => i.due);
+const todoTabItems = () => [...todoItems(), ...datedChecks()];
+// Creates the fixed list, or revives it when a 1.0 device deleted it (its old tasks come back with it).
+function ensureTodoList() {
+  const l = S.lists[TODO_ID]; if (l && !l.deleted) return;
+  const {deleted, ...rest} = l || {};
+  put('lists', {...rest, id: TODO_ID, name: rest.name || 'To-do', kind: 'todo', order: rest.order ?? 0});
+}
+// A new list's colour: the first one no checklist or watch and read list shows, else the least used one.
+function freeColor() {
+  const n = Object.fromEntries(COLOR_KEYS.map(k => [k, 0]));
+  for (const l of allLists()) if (l.kind !== 'todo') n[colorOf(l)]++;
+  return COLOR_KEYS.reduce((a, k) => n[k] < n[a] ? k : a);
 }
 // A fractional order between two neighbours (null = no neighbour), so a move writes one record.
 function between(a, b) {
@@ -547,22 +635,82 @@ const starText = n => '★'.repeat(n);
 // The sheet heading and the noun of a type; "Title" and "title" for an absent or unknown type.
 const mediaHead = t => knownType(t) ? TYPES[t][0] : 'Title';
 const mediaNoun = t => knownType(t) ? TYPES[t][1] : 'title';
-// Home row text: "1 doing · 4 want", else "12 done", else "Empty".
-function mediaSub(c) {
-  const open = [c.doing ? `${c.doing} doing` : '', c.want ? `${c.want} want` : ''].filter(Boolean).join(' · ');
-  return open || (c.done ? `${c.done} done` : 'Empty');
-}
 // One tab's titles: Want and Doing in their manual order, Done latest first (`updated` when `done` is missing).
 function mediaSort(items, status) {
   const its = items.filter(i => tabOf(i) === status);
   return status === 'done' ? its.sort((a, b) => (b.done ?? b.updated) - (a.done ?? a.updated)) : its.sort(byOrder);
 }
 
+/* ===== [app] colours (pure, no DOM) ===== */
+// A list stores a colour name; on screen it is a theme category colour ([data-color] CSS), so the palette
+// can change without touching the data. Without a known name a list shows a colour from its id: the same on
+// every device, written nowhere.
+const COLORS = {purple: 1, red: 2, teal: 3, amber: 4, pink: 5, green: 6, blue: 7, orange: 9};   // --ml-cat-N
+const COLOR_KEYS = Object.keys(COLORS);
+const colorLabel = k => k[0].toUpperCase() + k.slice(1);
+function hashId(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; }
+const colorOf = l => Object.hasOwn(COLORS, l.color) ? l.color : COLOR_KEYS[hashId(l.id) % COLOR_KEYS.length];
+
+/* ===== [app] summaries (pure, no DOM) ===== */
+const PREVIEW = 3;                                       // open items named on a checklist card
+const DOING_PREVIEW = 2;                                 // Doing titles named on the Watch & read summary
+// Bar width in percent; anything above zero shows at least a sliver.
+const pct = (x, all) => !all || !x ? 0 : Math.max(2, Math.round(x / all * 100));
+// The To-do tab's numbers: open by section, and what was completed today (one-off tasks and checklist items
+// done today, plus each repeat completion logged today).
+function todoSummary(items, T) {
+  const c = {over: 0, today: 0, up: 0, nodate: 0, doneToday: 0};
+  for (const i of items) {
+    for (const ts of i.log || []) if (localDay(ts) === T) c.doneToday++;
+    if (!isOpen(i)) { if (localDay(i.done) === T) c.doneToday++; continue; }
+    const d = i.due || '';
+    c[!d ? 'nodate' : d < T ? 'over' : d === T ? 'today' : 'up']++;
+  }
+  return c;
+}
+function checkStats(items) {
+  const open = items.filter(isOpen);
+  return {open: open.length, got: items.length - open.length, all: items.length, next: open.slice(0, PREVIEW).map(i => i.title)};
+}
+function mediaStats(items) {
+  const c = {want: 0, doing: 0, done: 0, all: items.length, doingTitles: [], wantTitles: []};
+  for (const s of STATUS) for (const i of mediaSort(items, s)) { c[s]++; if (s !== 'done') c[`${s}Titles`].push(i.title); }
+  return c;
+}
+// The Checklists summary over the stats of every checklist: `most` is the index of the list with the most to
+// get, when there are two lists or more and anything to get.
+function checksTotals(stats) {
+  const open = stats.reduce((a, s) => a + s.open, 0), got = stats.reduce((a, s) => a + s.got, 0);
+  const most = stats.length > 1 && open ? stats.reduce((m, s, k) => s.open > stats[m].open ? k : m, 0) : null;
+  return {open, got, all: open + got, most};
+}
+// The Watch & read summary over the stats of every media list: `doing` holds the Doing titles.
+function mediaTotals(stats) {
+  const t = k => stats.reduce((a, s) => a + s[k], 0);
+  return {doing: stats.flatMap(s => s.doingTitles), want: t('want'), done: t('done'), all: t('all')};
+}
+// A list screen's compact summary: name, value and bar width ("5 of 12 got", "7 to get").
+function listDetail(kind, st) {
+  if (kind === 'media') return {nm: `${st.done} of ${st.all} done`, val: [st.doing ? `${st.doing} doing` : '', st.want ? `${st.want} want` : ''].filter(Boolean).join(' · ') || 'All done', pct: pct(st.done, st.all)};
+  return {nm: `${st.got} of ${st.all} got`, val: st.open ? `${st.open} to get` : 'All got', pct: pct(st.got, st.all)};
+}
+// A list card's value, detail line and bar width.
+function cardDetail(kind, st) {
+  if (!st.all) return {val: '', line: 'Empty', pct: 0};
+  if (kind === 'check') {
+    const more = st.open - st.next.length;
+    return {val: `${st.got}/${st.all}`, line: st.open ? `${st.next.join(', ')}${more ? ` +${more}` : ''}` : 'All got', pct: pct(st.got, st.all)};
+  }
+  const d = st.doingTitles[0], w = st.wantTitles[0];
+  return {val: `${st.done}/${st.all}`, line: d ? `Doing: ${d}${w ? ` · next ${w}` : ''}` : w ? `Next: ${w}` : 'All done', pct: pct(st.done, st.all)};
+}
+
 /* ===== [app] home (renderHome is the render entry point for every screen) ===== */
 const view = $('#view');
-const DUE = '~due';                                        // the Due screen's id in history (never a list id)
-let cur = (history.state && history.state.scr) || null;   // open list id, DUE, or null = Home
-let built = null;                                          // list whose add box is in the DOM
+const OLD_DUE = '~due';                                    // the history id of 1.0's Due screen (never a list id)
+const TODO_TAB = '~todo';                                  // `built` while the To-do tab's add bar is in the DOM
+let cur = (history.state && history.state.scr) || null;   // open list id, or null = the tab in S.ui.tab
+let built = null;                                          // list (or TODO_TAB) whose add bar is in the DOM
 let renderedDay = null;                                    // the day the last render was for (day rollover)
 // "Add task" shortcut (manifest ./?add=task): handled on the first render, when the stored state is loaded.
 let shortcut = new URLSearchParams(location.search).get('add') === 'task';
@@ -578,30 +726,46 @@ const SVG_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const SVG_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
 const SVG_CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const grip = name => `<button type="button" class="grip" aria-label="Move ${esc(name)}">${SVG_GRIP}</button>`;
+const dot = l => `<span class="sw" data-color="${colorOf(l)}"></span>`;
+const bar = p => `<span class="bar" aria-hidden="true"><span style="width:${p}%"></span></span>`;
 function renderHome() {
   if (dropSheetEntry) { dropSheetEntry = false; history.back(); }
   if (shortcut) { shortcut = false; openShortcut(); }
   if (dragging) { pendingRender = true; return; }
-  if (cur && cur !== DUE && !listOf(cur)) {   // deleted here or by a merge: back to Home
+  // 1.0's Due screen and to-do list screens are the To-do tab now (a phone that updated with one open).
+  if (cur === OLD_DUE || (listOf(cur) && listOf(cur).kind === 'todo')) { history.replaceState(null, ''); cur = null; S.ui.tab = 'todo'; save(); }
+  if (cur && !listOf(cur)) {   // deleted here or by a merge: back to its tab
     cur = null;
     const st = history.state; if (st && st.scr && !st.dlg) history.back();
   }
   renderedDay = todayStr();
-  const due = cur === DUE, l = due ? null : listOf(cur);
-  $('#backBtn').hidden = !cur; $('#listMenuBtn').hidden = !l; $('#settingsBtn').hidden = !!cur; $('#newListBtn').hidden = !!cur;
-  $('#appTitle').textContent = due ? 'Due' : l ? l.name : APP.name;
-  if (!cur) { built = null; view.innerHTML = homeHtml(); return; }
-  if (due) { built = null; view.innerHTML = dueHtml(); return; }
-  // The add bar is built once per list, so its text, focus and the open keyboard survive every render.
-  if (built !== cur || !$('#addIn')) {
-    view.innerHTML = `<div class="addbar">${l.kind === 'todo' ? todoBar() : l.kind === 'media' ? mediaBar() : checkBar()}</div><div id="listBody"></div>`;
-    built = cur;
-    if (l.kind === 'todo') addSel = {mode: null, date: '', time: ''};
-    if (l.kind === 'media') addType = newestType(l.id);
+  const l = listOf(cur);
+  if (l && TABS.includes(l.kind) && S.ui.tab !== l.kind) { S.ui.tab = l.kind; save(); }   // Back from a list returns to its tab
+  const tab = tabOfUi();
+  if (l) delete document.body.dataset.tab; else document.body.dataset.tab = tab;
+  $('#tabbar').hidden = !!l; if (!l) refreshTabbar(tab);
+  $('#backBtn').hidden = !l; $('#listMenuBtn').hidden = !l; $('#settingsBtn').hidden = !!l; $('#newListBtn').hidden = !!l || tab === 'todo';
+  $('#appTitle').innerHTML = l ? `${dot(l)}${esc(l.name)}` : esc(TAB_LABEL[tab]);
+  if (!l && tab !== 'todo') { built = null; view.innerHTML = listsTabHtml(tab); return; }
+  // The add bar is built once per screen, so its text, focus and the open keyboard survive every render.
+  const key = l ? l.id : TODO_TAB;
+  if (built !== key || !$('#addIn')) {
+    view.innerHTML = `<div id="listHead"></div><div class="addbar">${!l ? todoBar() : l.kind === 'media' ? mediaBar() : checkBar()}</div><div id="listBody"></div>`;
+    built = key;
+    if (!l) addSel = {mode: null, date: '', time: ''};
+    else if (l.kind === 'media') addType = newestType(l.id);
   }
-  if (l.kind === 'todo') { $('#listBody').innerHTML = todoHtml(l); refreshDchips(); }
-  else if (l.kind === 'media') { $('#listBody').innerHTML = mediaHtml(l); refreshMedia(l); }
+  if (!l) { $('#listHead').innerHTML = syncWarning() + todoSummaryHtml(); $('#listBody').innerHTML = todoTabHtml(); refreshDchips(); return; }
+  $('#listHead').innerHTML = syncWarning() + listSummaryHtml(l);
+  if (l.kind === 'media') { $('#listBody').innerHTML = mediaHtml(l); refreshMedia(l); }
   else { $('#listBody').innerHTML = listHtml(l); if (document.activeElement === $('#addIn')) showSugg(); }
+}
+// The open tab and the To-do badge: tasks and dated items overdue or due today, shown on the other tabs.
+function refreshTabbar(tab) {
+  $$('#tabbar [data-tab]').forEach(b => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  const s = todoSummary(todoTabItems(), todayStr()), n = s.over + s.today, badge = $('#todoBadge');
+  badge.hidden = !n || tab === 'todo'; badge.textContent = n > 99 ? '99+' : n;
+  $('#tabbar [data-tab="todo"]').setAttribute('aria-label', n ? `${TAB_LABEL.todo}, ${n} due` : TAB_LABEL.todo);
 }
 const checkBar = () => `<input class="inp" id="addIn" placeholder="Add an item" aria-label="Add an item" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences"><div class="sugg" id="sugg" hidden></div>`;
 const mediaBar = () => `<input class="inp" id="addIn" placeholder="Add a title" aria-label="Add a title" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences">
@@ -626,40 +790,57 @@ function refreshDchips() {
 }
 // "2 overdue · 1 today" with the overdue part in red, parts with zero left out; '' when both are zero.
 const dueText = c => [c.over ? `<span class="over">${c.over} overdue</span>` : '', c.today ? `${c.today} today` : ''].filter(Boolean).join(' · ');
-function homeHtml() {
-  const ls = allLists();
-  if (!ls.length) return `${syncWarning()}<div class="empty"><b>No lists yet</b>Tap + to start a list.</div>`;
-  const all = dueText(dueCounts());
-  const strip = all ? `<button type="button" class="strip" data-do="due" aria-label="Due: ${esc(plain(all))}"><span>${all}</span>${SVG_CHEV}</button>` : '';
-  return `${syncWarning()}${strip}<ul class="rows" id="homeRows" aria-label="Lists">${ls.map(l => {
-    const ok = KNOWN.includes(l.kind);
-    let sub = NEWER;
-    if (ok) {
-      const its = itemsOf(l.id), n = its.filter(isOpen).length;
-      if (l.kind === 'todo') sub = dueText(dueCounts(l.id)) || (n ? `${n} to do` : its.length ? 'All done' : 'Empty');
-      else if (l.kind === 'media') sub = mediaSub(mediaCounts(l.id));
-      else sub = !its.length ? 'Empty' : n ? `${n} to get` : 'All got';
-    }
-    return `<li class="lrow${ok ? '' : ' muted'}" data-id="${esc(l.id)}"><button type="button" class="rmain" data-do="open"><span class="rtext"><b>${esc(l.name)}</b><small>${sub}</small></span></button>${grip(l.name)}</li>`;
-  }).join('')}</ul>`;
+const nums = parts => parts.filter(([n]) => n).map(([n, t]) => `<b>${n}</b> ${t}`).join(' · ');
+// The To-do tab's summary card; none while the tab is empty.
+function todoSummaryHtml() {
+  const its = todoTabItems(); if (!its.length) return '';
+  const s = todoSummary(its, todayStr()), due = s.over + s.today, total = s.doneToday + due, rest = nums([[s.doneToday, 'done today'], [s.up, 'upcoming'], [s.nodate, 'no date']]);
+  return `<div class="card sum"><div class="label">Due today</div><div class="big">${due || 'All clear'}</div>${due ? `<div class="sub">${dueText(s)}</div>` : ''}${total ? bar(pct(s.doneToday, total)) : ''}${rest ? `<div class="sub">${rest}</div>` : ''}</div>`;
 }
-const itemRow = (i, open) => `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${!open}"><span class="tick">${SVG_CHECK}</span><span class="rtext"><b>${esc(i.title)}</b>${i.note ? `<small>${esc(i.note)}</small>` : ''}</span></button>${open ? grip(i.title) : ''}</li>`;
-// A to-do row's second line: date (red when overdue; left out in Today), time, repeat rule, note; on the
-// Due screen the list name first.
-function todoRow(i, T, {grip: g = false, list = false, date = true} = {}) {
-  const open = isOpen(i), parts = [];
-  if (list) parts.push(esc(S.lists[i.list].name));
-  if (open && date && i.due) parts.push(i.due < T ? `<span class="over">${esc(dateLabel(i.due, T))}</span>` : esc(dateLabel(i.due, T)));
-  if (open && i.time) parts.push(esc(i.time));
+// The Checklists and Watch & read tabs: a summary card and a card per list of the tab's kind.
+function listsTabHtml(kind) {
+  const ls = listsOfKind(kind);
+  if (!ls.length) return `${syncWarning()}<div class="empty"><b>${kind === 'check' ? 'No checklists yet' : 'No watch and read lists yet'}</b>Tap + to start one.</div>`;
+  const stats = ls.map(l => kind === 'check' ? checkStats(itemsOf(l.id)) : mediaStats(itemsOf(l.id)));
+  return `${syncWarning()}${kind === 'check' ? checksSummaryHtml(ls, checksTotals(stats)) : mediaSummaryHtml(mediaTotals(stats))}<ul class="cards" id="homeRows" aria-label="${TAB_LABEL[kind]}">${ls.map((l, k) => listCard(l, cardDetail(kind, stats[k]))).join('')}</ul>`;
+}
+function checksSummaryHtml(ls, c) {
+  const most = c.most === null ? '' : ` · most in <b>${esc(ls[c.most].name)}</b>`;
+  return `<div class="card sum"><div class="label">To get</div><div class="big">${c.open}</div><div class="sub">on ${ls.length} checklist${ls.length > 1 ? 's' : ''}${most}</div>${c.all ? `${bar(pct(c.got, c.all))}<div class="sub"><b>${c.got}</b> of ${c.all} items got</div>` : ''}</div>`;
+}
+function mediaSummaryHtml(c) {
+  const n = c.doing.length, more = n - DOING_PREVIEW, rest = nums([[c.want, 'want'], [c.done, 'done']]);
+  return `<div class="card sum"><div class="label">Doing</div><div class="big">${n}</div>${n ? `<div class="sub">${esc(c.doing.slice(0, DOING_PREVIEW).join(' · '))}${more > 0 ? ` +${more}` : ''}</div>` : ''}${c.all ? bar(pct(c.done, c.all)) : ''}${rest ? `<div class="sub">${rest}</div>` : ''}</div>`;
+}
+const listCard = (l, d) => `<li class="lrow lcard" data-id="${esc(l.id)}" data-color="${colorOf(l)}"><button type="button" class="rmain" data-do="open"><span class="rtext"><span class="l1"><span class="sw"></span><b>${esc(l.name)}</b>${d.val ? `<span class="rval">${d.val}</span>` : ''}</span><small>${esc(d.line)}</small>${bar(d.pct)}</span></button>${grip(l.name)}</li>`;
+// A list screen's compact summary card in the list's colour; none while the list is empty.
+function listSummaryHtml(l) {
+  const its = itemsOf(l.id); if (!its.length) return '';
+  const d = listDetail(l.kind, l.kind === 'media' ? mediaStats(its) : checkStats(its));
+  return `<div class="card sum compact" data-color="${colorOf(l)}"><span class="nm">${d.nm}</span><span class="rval">${d.val}</span>${bar(d.pct)}</div>`;
+}
+// The date and time column of a dated row: the date (red when overdue) and the time; the time only in Today.
+function whenVal(i, T, date) {
+  if (!isOpen(i) || !i.due) return '';
+  const t = date ? `${dateLabel(i.due, T)}${i.time ? ` · ${i.time}` : ''}` : i.time || '';
+  return t ? `<span class="rval${i.due < T ? ' over' : ''}">${esc(t)}</span>` : '';
+}
+const tickBox = box => `<span class="tick${box ? ' box' : ''}">${SVG_CHECK}</span>`;
+const itemRow = (i, open, T) => `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${!open}">${tickBox(true)}<span class="rtext"><b>${esc(i.title)}</b>${i.note ? `<small>${esc(i.note)}</small>` : ''}</span>${whenVal(i, T, true)}</button>${open ? grip(i.title) : ''}</li>`;
+// A row of the To-do tab: a task (circle; repeat rule and note) or a dated checklist item (box; its list's
+// dot and name, then the note). Date and time sit on the right.
+function todoRow(i, T, {grip: g = false, date = true} = {}) {
+  const open = isOpen(i), task = isTodo(i), parts = [];
+  if (!task) parts.push(`${dot(S.lists[i.list])}${esc(S.lists[i.list].name)}`);
   if (i.rep && repLabel(i.rep)) parts.push(`↻ ${esc(repLabel(i.rep))}`);
   if (i.note) parts.push(esc(i.note));
-  return `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${!open}"><span class="tick">${SVG_CHECK}</span><span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span></button>${g ? grip(i.title) : ''}</li>`;
+  return `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${!open}">${tickBox(!task)}<span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span>${whenVal(i, T, date)}</button>${g ? grip(i.title) : ''}</li>`;
 }
 const section = (title, id, rows) => rows ? `<div class="section">${title}</div><ul class="rows" id="${id}" aria-label="${title}">${rows}</ul>` : '';
-function todoHtml(l) {
-  const T = todayStr(), its = itemsOf(l.id), s = todoSections(its, T), open = s.over.length + s.today.length + s.up.length + s.nodate.length;
-  const doneOpen = !!(S.ui.got && S.ui.got[l.id]);
-  let h = syncWarning();
+function todoTabHtml() {
+  const T = todayStr(), its = todoTabItems(), s = todoSections(its, T), open = s.over.length + s.today.length + s.up.length + s.nodate.length;
+  const doneOpen = !!(S.ui.got && S.ui.got[TODO_ID]);
+  let h = '';
   if (!its.length) h += '<div class="empty"><b>Nothing to do yet</b>Type above to add.</div>';
   else if (!open) h += '<div class="empty"><b>All done.</b></div>';
   h += section('Overdue', 'overRows', s.over.map(i => todoRow(i, T)).join(''));
@@ -672,39 +853,33 @@ function todoHtml(l) {
   }
   return h;
 }
-// A media row: type, stars (Done only), note; a status of a newer build says so. Grips outside Done.
+// A media row: type and note on the second line, stars on the right (Done only); a status of a newer build
+// says so. Grips outside Done.
 function mediaRow(i) {
   const s = statusOf(i), done = s === 'done', parts = [];
   if (!STATUS.includes(s)) parts.push(esc(NEWER));
   if (knownType(i.type)) parts.push(TYPES[i.type][0]);
-  if (done && okRating(i.rating)) parts.push(`<span class="rate" aria-label="${i.rating} of ${MAX_STARS} stars">${starText(i.rating)}</span>`);
   if (i.note) parts.push(esc(i.note));
-  return `<li class="it${done ? ' mdone' : ''}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${done}"><span class="tick">${SVG_CHECK}</span><span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span></button>${done ? '' : grip(i.title)}</li>`;
+  const stars = done && okRating(i.rating) ? `<span class="rval rstars" aria-label="${i.rating} of ${MAX_STARS} stars">${starText(i.rating)}</span>` : '';
+  return `<li class="it${done ? ' mdone' : ''}" data-id="${esc(i.id)}"><button type="button" class="rmain" data-do="tick" aria-pressed="${done}">${tickBox(false)}<span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span>${stars}</button>${done ? '' : grip(i.title)}</li>`;
 }
 const MEDIA_EMPTY = {want: ['Nothing on the list', 'Type above to add.'], doing: ['Nothing started', 'Tap a title in Want to start it.'], done: ['Nothing finished yet', '']};
 function mediaHtml(l) {
   const its = itemsOf(l.id), show = showOf(l.id), rows = mediaSort(its, show);
-  if (!its.length) return `${syncWarning()}<div class="empty"><b>Nothing here yet</b>Add a movie, series or book above.</div>`;
-  if (!rows.length) return `${syncWarning()}<div class="empty"><b>${MEDIA_EMPTY[show][0]}</b>${MEDIA_EMPTY[show][1]}</div>`;
-  return `${syncWarning()}<ul class="rows" id="mediaRows" aria-label="${STATUS_LABEL[show]}">${rows.map(mediaRow).join('')}</ul>`;
-}
-// Overdue and Today across all to-do lists.
-function dueHtml() {
-  const T = todayStr(), s = todoSections(todoLists().flatMap(l => itemsOf(l.id)), T);
-  if (!s.over.length && !s.today.length) return `${syncWarning()}<div class="empty"><b>All clear</b>Nothing overdue or due today.</div>`;
-  return syncWarning() + section('Overdue', 'overRows', s.over.map(i => todoRow(i, T, {list: true})).join(''))
-    + section('Today', 'todayRows', s.today.map(i => todoRow(i, T, {list: true, date: false})).join(''));
+  if (!its.length) return '<div class="empty"><b>Nothing here yet</b>Add a movie, series or book above.</div>';
+  if (!rows.length) return `<div class="empty"><b>${MEDIA_EMPTY[show][0]}</b>${MEDIA_EMPTY[show][1]}</div>`;
+  return `<ul class="rows" id="mediaRows" aria-label="${STATUS_LABEL[show]}">${rows.map(mediaRow).join('')}</ul>`;
 }
 function listHtml(l) {
-  const its = itemsOf(l.id), open = its.filter(isOpen), got = its.filter(i => !isOpen(i));
+  const T = todayStr(), its = itemsOf(l.id), open = its.filter(isOpen), got = its.filter(i => !isOpen(i));
   const gotOpen = !!(S.ui.got && S.ui.got[l.id]);
-  let h = syncWarning();
+  let h = '';
   if (!its.length) h += '<div class="empty"><b>Nothing here yet</b>Type above to add.</div>';
   else if (!open.length) h += '<div class="empty"><b>All got.</b><button type="button" class="btn" data-do="uncheck">Uncheck all</button></div>';
-  if (open.length) h += `<ul class="rows" id="openRows" aria-label="To get">${open.map(i => itemRow(i, true)).join('')}</ul>`;
+  if (open.length) h += `<ul class="rows" id="openRows" aria-label="To get">${open.map(i => itemRow(i, true, T)).join('')}</ul>`;
   if (got.length) {
     h += `<div class="gothead"><button type="button" class="gotbtn" data-do="got" aria-expanded="${gotOpen}">${SVG_CHEV}Got · ${got.length}</button><button type="button" class="mini" data-do="uncheck">Uncheck all</button></div>`;
-    if (gotOpen) h += `<ul class="rows" id="gotRows" aria-label="Got">${got.map(i => itemRow(i, false)).join('')}</ul>`;
+    if (gotOpen) h += `<ul class="rows" id="gotRows" aria-label="Got">${got.map(i => itemRow(i, false, T)).join('')}</ul>`;
   }
   return h;
 }
@@ -735,13 +910,19 @@ view.addEventListener('click', e => {
 
 /* ===== [template] dialogs + back button ===== */
 // The dialog's history entry keeps the state below it (e.g. the open screen), so a reload restores the screen.
-function openDlg(d) { if (d.open) return; d.showModal(); history.pushState({...history.state, dlg: d.id}, ''); }
+// The lock screen (#lockDlg) has its own handlers (see "[app] lock") and no history entry; a sheet opened
+// while the app is locked goes under it.
+function openDlg(d) {
+  if (d.open) return;
+  d.showModal(); history.pushState({...history.state, dlg: d.id}, '');
+  if (appLocked) { raiseLock(); lockFocus = d.querySelector('[autofocus]'); }   // as in Notes and Spends; Lists sheets focus from script, so null today
+}
 function closeDlg(d) { if (d.open) d.close(); }
-$$('dialog').forEach(d => {
+$$('dialog:not(#lockDlg)').forEach(d => {
   d.addEventListener('close', () => { if (history.state && history.state.dlg === d.id) history.back(); });
   d.addEventListener('click', e => { if (e.target === d) closeDlg(d); if (e.target.closest('[data-close]')) closeDlg(d); });
 });
-addEventListener('popstate', () => { $$('dialog[open]').forEach(d => d.close()); });
+addEventListener('popstate', () => { $$('dialog[open]:not(#lockDlg)').forEach(d => d.close()); });
 
 /* ===== [template] toast ===== */
 let toastT;
@@ -908,11 +1089,13 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 async function openSettings() {
   const body = $('#setBody');
   const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
+  const lockRow = lockOn() || await lockAvail();
   body.innerHTML = `
     <div class="section">This device</div>
     <div class="field"><label for="sDev">Device name (used for the sync file name)</label>
       <input class="inp" id="sDev" value="${esc(S.device)}" autocomplete="off"><div class="hint">File: <span id="sDevFile">${esc(fileName())}</span>. Give each device its own name.</div></div>
     <div class="field"><span class="flabel">Theme</span><div class="seg" id="sTheme" role="tablist">${['system', 'light', 'dark'].map(t => `<button role="tab" data-t="${t}" aria-selected="${S.ui.theme === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>
+    ${lockRow ? lockSettings() : ''}
     ${installEvt ? '<button class="btn block" id="sInstall">Install as app</button>' : ''}
     <div class="section">Backup</div>
     <div class="tools"><button class="btn" id="sExport">Download backup</button><button class="btn" id="sImport">Import file</button></div>
@@ -922,6 +1105,7 @@ async function openSettings() {
     <div class="kv"><span>Version</span><span>${APP_VERSION}</span></div>`;
   $('#sDev', body).addEventListener('input', e => { S.device = e.target.value.trim() || guessDevice(); $('#sDevFile', body).textContent = fileName(); save(); });
   $('#sTheme', body).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.ui.theme = b.dataset.t; applyTheme(); save(); $$('#sTheme button', body).forEach(x => x.setAttribute('aria-selected', x === b)); });
+  bindLockSettings(body);
   const inst = $('#sInstall', body); if (inst) inst.onclick = async () => { installEvt.prompt(); installEvt = null; inst.remove(); };
   $('#sExport', body).addEventListener('click', () => { const d = new Date(); download(new File([JSON.stringify(exportData(), null, 1)], `${APP.prefix}-backup-${slug(S.device)}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`, {type: 'application/json'})); });
   $('#sImport', body).addEventListener('click', () => { pullTarget = $('#sRes', body); $('#fileIn').click(); });
@@ -943,24 +1127,160 @@ let persistAsked = false;
 function askPersist() { if (persistAsked || !navigator.storage || !navigator.storage.persist) return; persistAsked = true; navigator.storage.persist().catch(() => {}); }
 addEventListener('pointerdown', askPersist, {once: true});
 
+/* ===== [app] lock ===== */
+// The phone's fingerprint or screen lock, through WebAuthn with the platform authenticator (copied from
+// Notes item 07, in its Spends shape). A gate, not encryption: the lists stay readable in IndexedDB, and Android's own
+// encryption covers a lost phone. S.ui.lock = {id, after}: local to this device, never exported.
+const LOCK_AFTER = [[0, 'Immediately'], [60000, '1 min'], [300000, '5 min']];   // [ms in the background, label]
+const LOCK_DEFAULT = 60000, PROMPT_MS = 60000;
+const lockDlg = $('#lockDlg');
+// veiled: covered on the way to the background, may open without a prompt; away: a real trip to the background.
+let appLocked = false, lockBusy = false, veiled = false, away = false, hiddenAt = 0, lockFocus = null;
+const lockOn = () => !!(S.ui.lock && S.ui.lock.id);
+const lockAfter = () => { const a = S.ui.lock && S.ui.lock.after; return LOCK_AFTER.some(([ms]) => ms === a) ? a : LOCK_DEFAULT; };
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+// Byte 32 of the authenticator data holds the flags; 0x04: the phone verified the user (fingerprint or PIN).
+const verified = data => !!data && data.byteLength > 32 && (new Uint8Array(data)[32] & 4) === 4;
+async function lockAvail() {
+  try { return !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; }
+}
+// A new credential on this device, made with the phone's screen lock; resolves to its id.
+async function lockCreate() {
+  const c = await navigator.credentials.create({publicKey: {
+    challenge: rnd(32), rp: {name: APP.name},
+    user: {id: rnd(16), name: `${APP.name} lock`, displayName: `${APP.name} lock`},
+    pubKeyCredParams: [{type: 'public-key', alg: -7}, {type: 'public-key', alg: -257}],
+    authenticatorSelection: {authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged'},   // the id is stored, so no passkey
+    attestation: 'none', timeout: PROMPT_MS}});
+  if (!c || !c.response.getAuthenticatorData || !verified(c.response.getAuthenticatorData())) throw new Error('Not verified');
+  return b64u(c.rawId);
+}
+// True when the phone confirmed the user with the stored credential.
+async function lockCheck() {
+  const a = await navigator.credentials.get({publicKey: {
+    challenge: rnd(32), allowCredentials: [{type: 'public-key', id: unb64u(S.ui.lock.id), transports: ['internal']}],
+    userVerification: 'required', timeout: PROMPT_MS}});
+  return !!a && b64u(a.rawId) === S.ui.lock.id && verified(a.response.authenticatorData);
+}
+function lock() {
+  if (appLocked) return;
+  appLocked = true; lockFocus = document.activeElement; $('#lockErr').textContent = ''; $('#lockReset').hidden = true;
+  lockDlg.showModal();
+}
+// Focus goes back where it was, or to the first field of a sheet that opened under the lock (the Add task shortcut focuses the add box).
+function unlock() { appLocked = veiled = false; lockDlg.close(); if (lockFocus && lockFocus.isConnected) lockFocus.focus(); lockFocus = null; }
+// The lock screen goes back on top of a sheet opened after it; its close handler sees it open again.
+function raiseLock() { lockDlg.close(); lockDlg.showModal(); }
+// `asked`: the user tapped Unlock, so a failure is reported and offers a new setup.
+async function tryUnlock(asked) {
+  if (lockBusy || !appLocked) return;
+  lockBusy = true; $('#lockErr').textContent = '';
+  try {
+    if (await lockCheck()) unlock();
+    else throw new Error('Not verified');
+  } catch (e) {
+    if (asked) { $('#lockErr').textContent = 'Not unlocked. Try again.'; $('#lockReset').hidden = false; }
+  } finally { lockBusy = false; }
+}
+// After the credential is gone (deleted from the password manager): a new one, again with the screen lock.
+async function lockReset() {
+  if (lockBusy || !appLocked) return;
+  lockBusy = true; $('#lockErr').textContent = '';
+  try { S.ui.lock = {...S.ui.lock, id: await lockCreate()}; save(); unlock(); toast('Lock set up again.'); }
+  catch (e) { $('#lockErr').textContent = 'Not set up. Try again.'; }
+  finally { lockBusy = false; }
+}
+// At boot, before the first render: the lists never show unlocked. A phone without a screen lock has no
+// authenticator any more, so the app opens; removing the screen lock needs the screen lock itself.
+async function lockBoot() {
+  if (!lockOn()) return;
+  lock();
+  if (!(await lockAvail())) { unlock(); toast('The phone has no screen lock, so the app lock is off.'); return; }
+  if (document.visibilityState === 'visible') tryUnlock(false); else away = true;   // started in the background: ask on return
+}
+$('#lockBtn').addEventListener('click', () => tryUnlock(true));
+$('#lockReset').addEventListener('click', lockReset);
+lockDlg.addEventListener('cancel', e => e.preventDefault());                                     // Escape and Back
+lockDlg.addEventListener('close', () => { if (appLocked && !lockDlg.open) lockDlg.showModal(); });  // a close the page could not prevent
+// Hidden: the lock screen covers the app at once, so the recent-apps preview shows no lists. Visible again
+// within the delay: it opens without asking; later it asks. Only a trip to the background that started
+// with no prompt open counts (`away`): the system prompt may hide the page itself, and its return must
+// not start the next prompt.
+document.addEventListener('visibilitychange', () => {
+  if (!lockOn()) return;
+  if (document.visibilityState === 'hidden') {
+    if (lockBusy) return;
+    away = true; hiddenAt = Date.now();
+    if (!appLocked) { lock(); veiled = true; }
+    return;
+  }
+  if (!away) return;
+  away = false;
+  if (!appLocked) return;
+  if (veiled && Date.now() - hiddenAt < lockAfter()) { unlock(); return; }
+  veiled = false; tryUnlock(false);
+});
+function lockSettings() {
+  const on = lockOn(), after = lockAfter();
+  return `<div class="field"><span class="flabel">App lock</span><div class="seg" id="sLock" role="tablist">${[['off', 'Off'], ['on', 'On']].map(([k, t]) => `<button role="tab" data-lock="${k}" aria-selected="${(k === 'on') === on}">${t}</button>`).join('')}</div>
+      <div class="hint">Asks for your fingerprint or phone screen lock when the app opens.</div><div class="err" id="sLockErr" role="alert"></div></div>
+    <div class="field" id="sAfterF"${on ? '' : ' hidden'}><span class="flabel">Lock after</span><div class="seg" id="sAfter" role="tablist">${LOCK_AFTER.map(([ms, t]) => `<button role="tab" data-after="${ms}" aria-selected="${ms === after}">${t}</button>`).join('')}</div>
+      <div class="hint">Time in the background before it asks again.</div></div>`;
+}
+function bindLockSettings(body) {
+  const seg = $('#sLock', body); if (!seg) return;
+  const show = () => {
+    $$('#sLock button', body).forEach(x => x.setAttribute('aria-selected', String((x.dataset.lock === 'on') === lockOn())));
+    $$('#sAfter button', body).forEach(x => x.setAttribute('aria-selected', String(+x.dataset.after === lockAfter())));
+    $('#sAfterF', body).hidden = !lockOn();
+  };
+  seg.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b || lockBusy) return;
+    const want = b.dataset.lock === 'on'; if (want === lockOn()) return;
+    const err = $('#sLockErr', body); err.textContent = ''; lockBusy = true;
+    try {
+      if (want) { S.ui.lock = {id: await lockCreate(), after: lockAfter()}; toast('App lock is on.'); }
+      else if (await lockCheck()) { delete S.ui.lock; toast('App lock is off.'); }
+      else throw new Error('Not verified');
+      save();
+    } catch (e) { err.textContent = want ? 'The lock is not on: not confirmed.' : 'The lock stays on: not confirmed.'; }
+    finally {
+      lockBusy = false; show();
+      if (lockOn() && document.visibilityState === 'hidden') lock();   // left during the prompt: Unlock on return
+    }
+  });
+  $('#sAfter', body).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !lockOn()) return;
+    S.ui.lock = {...S.ui.lock, after: +b.dataset.after}; save(); show();
+  });
+}
+
+
 /* ===== [app] navigation ===== */
-// Home and the list screen live in history: {scr: listId}. A sheet pushes {scr, dlg} on top, so Back closes
-// the sheet, then the list, then leaves the app.
+// Tabs are not history entries: a tab root has history.state null, so Back there leaves the app. A list
+// screen lives in history as {scr: listId}, and a sheet pushes {scr, dlg} on top, so Back closes the sheet,
+// then the list (back to its tab), then leaves the app.
 function openList(id) {
   history.pushState({scr: id}, ''); cur = id; render(); scrollTo(0, 0);
   if (!itemsOf(id).length) $('#addIn').focus();
 }
-function openDue() { history.pushState({scr: DUE}, ''); cur = DUE; render(); scrollTo(0, 0); }
-// Shortcut: the first to-do list in Home order with its add box focused; without one, the New list sheet
-// with To-do chosen. The query goes from the URL first, so a reload doesn't repeat it.
+// A tap on the open tab only scrolls to the top.
+function switchTab(t) {
+  if (t !== tabOfUi()) { S.ui.tab = t; save(); render(); }
+  scrollTo(0, 0);
+}
+$('#tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) switchTab(b.dataset.tab); });
+// Shortcut: the To-do tab with its add box focused. The query goes from the URL first, so a reload doesn't
+// repeat it.
 function openShortcut() {
   history.replaceState(null, '', location.pathname);
-  const t = todoLists()[0];
-  if (t) { history.pushState({scr: t.id}, ''); cur = t.id; setTimeout(() => { const a = $('#addIn'); if (a) a.focus(); }); }
-  else { cur = null; setTimeout(() => openName('new', 'todo')); }
+  cur = null; S.ui.tab = 'todo'; save();
+  setTimeout(() => { const a = $('#addIn'); if (appLocked) lockFocus = a; else a.focus(); });   // locked: the focus waits for Unlock
 }
 addEventListener('popstate', () => { cur = (history.state && history.state.scr) || null; render(); });
-// After midnight Today, Overdue and the strip move on when the app comes back to the foreground.
+// After midnight Today, Overdue, the summary and the badge move on when the app comes back to the foreground.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && renderedDay && todayStr() !== renderedDay) render(); });
 // Closes a sheet and runs fn once its history entry is gone, so fn may push or replace entries safely.
 function closeThen(d, fn) {
@@ -1016,10 +1336,18 @@ function advance(id) {
   edit('items', id, {status: 'done', done: Date.now()});
   openRate(id, () => { const r = S.items[id].rating; toast(`Done: ${it.title}${okRating(r) ? ` ${starText(r)}` : ''}`, 'Undo', undo({status: s, done: it.done ?? null, rating: it.rating ?? null})); });
 }
-// Adds a title to the open list. To-do: a new task with the chosen date and time (duplicates allowed).
-// Checklist: a title already open there is not added twice; a ticked one is unticked.
+// Adds a title. The To-do tab: a new task in the fixed list with the chosen date and time, on top of the open
+// tasks (duplicates allowed). Checklist: a title already open there is not added twice; a ticked one is
+// unticked, without its old date.
 function addTitle(raw) {
-  const title = norm(raw), l = listOf(cur); if (!title || !l) return false;
+  const title = norm(raw); if (!title) return false;
+  if (!cur) {
+    ensureTodoList();
+    const first = todoItems().filter(isOpen).sort(byOrder)[0];
+    put('items', {list: TODO_ID, title, note: '', done: null, order: between(null, first ? first.order : null), due: selDate(todayStr()), time: addSel.time, rep: null, log: []});
+    return true;
+  }
+  const l = listOf(cur); if (!l) return false;
   if (l.kind === 'media') {
     // Media: the open tab's status and the chosen type, on top of that tab; the same title of the same type
     // is not added twice (the book and the film of one story are two titles).
@@ -1030,23 +1358,19 @@ function addTitle(raw) {
     put('items', {list: cur, title, note: '', done: show === 'done' ? Date.now() : null, order: between(null, first ? first.order : null), type: addType, status: show, rating: null});
     return true;
   }
-  if (l.kind === 'todo') {
-    const first = itemsOf(cur).find(isOpen);
-    put('items', {list: cur, title, note: '', done: null, order: between(null, first ? first.order : null), due: selDate(todayStr()), time: addSel.time, rep: null, log: []});
-    return true;
-  }
   const k = tkey(title), its = itemsOf(cur);
   const same = its.find(i => isOpen(i) && tkey(i.title) === k) || its.find(i => tkey(i.title) === k);
   if (same && isOpen(same)) toast(`${same.title} is already on the list`);
-  else if (same) { edit('items', same.id, {done: null}); toast(`${same.title} is back on the list`); }
+  else if (same) { edit('items', same.id, {done: null, ...undated(same)}); toast(`${same.title} is back on the list`); }
   else { const first = its.find(isOpen); put('items', {list: cur, title, note: '', done: null, order: between(null, first ? first.order : null)}); }
   return true;
 }
+// Undo puts back `done` and the dates it cleared.
 function uncheckAll() {
   const got = itemsOf(cur).filter(i => !isOpen(i)); if (!got.length) return;
-  const prev = got.map(i => [i.id, i.done]);
-  got.forEach(i => edit('items', i.id, {done: null}));
-  toast(`Unchecked ${got.length} item${got.length > 1 ? 's' : ''}`, 'Undo', () => prev.forEach(([id, d]) => { if (S.items[id]) edit('items', id, {done: d}); }));
+  const prev = got.map(i => [i.id, {done: i.done, ...(i.due || i.time ? {due: i.due || '', time: i.time || ''} : {})}]);
+  got.forEach(i => edit('items', i.id, {done: null, ...undated(i)}));
+  toast(`Unchecked ${got.length} item${got.length > 1 ? 's' : ''}`, 'Undo', () => prev.forEach(([id, f]) => { if (S.items[id]) edit('items', id, f); }));
 }
 function showSugg() {
   const inp = $('#addIn'), box = $('#sugg'); if (!inp || !box) return;
@@ -1074,11 +1398,10 @@ view.addEventListener('click', e => {
   const b = e.target.closest('[data-do]'); if (!b || lpGuard) return;
   const li = b.closest('li'), id = li && li.dataset.id;
   const a = b.dataset.do;
-  if (a === 'open') { const l = listOf(id); if (!l) return; if (KNOWN.includes(l.kind)) openList(id); else toast(NEWER); }
+  if (a === 'open') { if (listOf(id)) openList(id); }
   else if (a === 'tick') tick(id);
-  else if (a === 'got') { (S.ui.got || (S.ui.got = {}))[cur] = !S.ui.got[cur]; save(); render(); }
+  else if (a === 'got') { const k = cur || TODO_ID; (S.ui.got || (S.ui.got = {}))[k] = !S.ui.got[k]; save(); render(); }
   else if (a === 'uncheck') uncheckAll();
-  else if (a === 'due') openDue();
 });
 // Date chips: a preset is chosen or, when pressed, clears date and time; the calendar and clock open
 // Android's pickers (inside the tap, which showPicker needs); the time chip clears only the time.
@@ -1131,11 +1454,12 @@ $('#wkdays').innerHTML = DOW.map((d, k) => `<button type="button" class="mini" d
 function openItem(id) {
   const it = S.items[id]; if (!it || it.deleted) return;
   itemId = id; $('#itTitle').value = it.title; $('#itNote').value = it.note || ''; $('#itErr').textContent = ''; $('#repErr').textContent = '';
-  const todo = isTodo(it);
-  const media = isMedia(it);
-  $('#todoFields').hidden = !todo; $('#mediaFields').hidden = !media; $('#itemHead').textContent = todo ? 'Task' : 'Item';
+  const todo = isTodo(it), media = isMedia(it), dated = todo || isCheck(it);
+  // A checklist item gets Date and Time (it then shows in To-do), no repeat.
+  $('#todoFields').hidden = !dated; $('#repField').hidden = !todo; $('#itDueHint').hidden = todo; $('#mediaFields').hidden = !media;
+  $('#itemHead').textContent = todo ? 'Task' : 'Item';
   if (media) openMediaFields(it);
-  if (todo) {
+  if (dated) {
     const rep = it.rep || null, T = todayStr();
     repLocked = !!rep && !knownUnit(rep.unit); repTouched = false; daysTouched = !!(rep && rep.days && rep.days.length);
     $('#itDue').value = it.due || ''; $('#itTime').value = it.time || '';
@@ -1268,6 +1592,8 @@ function saveItem() {
     const t = todoFields(it); if (!t) return;
     f = {...f, ...t};
     if (t.rep && !isOpen(it)) f.done = null;
+  } else if (isCheck(it)) {
+    const {due, time} = todoFields(it); f = {...f, due, time};
   }
   if (media) f = {...f, ...mediaFields(it)};
   closeDlg($('#itemDlg'));
@@ -1300,18 +1626,23 @@ $('#rateStars').addEventListener('click', e => {
   closeDlg($('#rateDlg'));
 });
 $('#rateSkip').addEventListener('click', () => closeDlg($('#rateDlg')));
+// Back to Doing: no "Done:" toast; the rating stays (leaving Done keeps it). Undo writes back only status and done.
+$('#rateBack').addEventListener('click', () => {
+  if (!$('#rateDlg').open) return;
+  const id = rateId; rateAfter = null; closeDlg($('#rateDlg'));
+  const it = S.items[id]; if (it.deleted || statusOf(it) !== 'done') return;
+  const prev = it.done ?? null;
+  edit('items', id, {status: 'doing', done: null});
+  toast(`${STATUS_LABEL.doing}: ${it.title}`, 'Undo', () => { if (!S.items[id].deleted) edit('items', id, {status: 'done', done: prev}); });
+});
 $('#rateDlg').addEventListener('close', () => { const f = rateAfter; rateAfter = null; if (f) f(); });
 
-/* ===== [app] list sheets: new, rename, copy, menu, delete ===== */
-let nameMode = null, newKind = 'check';
-function setKind(k) { newKind = k; $$('#kindSeg [data-k]').forEach(b => b.setAttribute('aria-selected', b.dataset.k === k)); }
-$('#kindSeg').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) setKind(b.dataset.k); });
-// New list offers the kind (the one chosen last preselected, or `kind`); Rename and Copy keep the kind.
-function openName(mode, kind) {
+/* ===== [app] list sheets: new, rename, copy, colour, menu, delete ===== */
+let nameMode = null;
+// New list makes a list of the open tab's kind; Rename and Copy keep the kind.
+function openName(mode) {
   const l = listOf(cur); if (mode !== 'new' && !l) return;
   nameMode = mode;
-  $('#kindSeg').hidden = mode !== 'new';
-  if (mode === 'new') setKind(kind || S.ui.kind || 'check');
   $('#nameTitle').textContent = {new: 'New list', rename: 'Rename list', copy: 'Copy list'}[mode];
   $('#nameSave').textContent = {new: 'Create', rename: 'Save', copy: 'Copy'}[mode];
   const inp = $('#nameIn'); inp.value = mode === 'new' ? '' : mode === 'copy' ? `${l.name} copy` : l.name; $('#nameErr').textContent = '';
@@ -1324,24 +1655,21 @@ function saveName() {
   closeThen($('#nameDlg'), () => {
     if (mode === 'new') {
       const ls = allLists();
-      S.ui.kind = newKind;
-      openList(put('lists', {name, kind: newKind, order: between(ls.length ? ls[ls.length - 1].order : null, null)}).id);
+      openList(put('lists', {name, kind: tabOfUi(), color: freeColor(), order: between(ls.length ? ls[ls.length - 1].order : null, null)}).id);
     } else if (mode === 'rename' && src) {
       if (src.name !== name) edit('lists', src.id, {name});
     } else if (mode === 'copy' && src) copyList(src, name);
   });
 }
-// A fresh copy right after the source on Home; the source is not written. A checklist copies every item
-// unticked; a to-do list copies its open tasks with their dates and repeats, without their log; a media list
-// copies every title back to Want, unrated.
+// A fresh copy right after the source on its tab, in a colour of its own; the source is not written. A
+// checklist copies every item unticked and without dates; a media list copies every title back to Want, unrated.
 function copyList(src, name) {
   const ls = allLists(), i = ls.findIndex(x => x.id === src.id), next = ls[i + 1];
-  const c = put('lists', {name, kind: src.kind, order: between(src.order, next ? next.order : null)});
+  const c = put('lists', {name, kind: src.kind, color: freeColor(), order: between(src.order, next ? next.order : null)});
   if (!fits(c.order, src.order, next ? next.order : null)) { const ids = ls.map(x => x.id); ids.splice(i + 1, 0, c.id); place('lists', ids, c.id); }
   for (const it of itemsOf(src.id)) {
     if (src.kind === 'media') put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order, ...(it.type != null && {type: it.type}), status: 'want', rating: null});
-    else if (src.kind !== 'todo') put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order});
-    else if (isOpen(it)) put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order, due: it.due || '', time: it.time || '', rep: structuredClone(it.rep ?? null), log: []});
+    else put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order});
   }
   history.replaceState({scr: c.id}, ''); cur = c.id; render(); scrollTo(0, 0);
   toast(`Copied to ${name}`);
@@ -1354,6 +1682,7 @@ function openMenu() {
   $('#menuTitle').textContent = l.name;
   $('#menuBody').innerHTML = `<div class="stack">
     <button type="button" class="btn block" data-m="rename">Rename</button>
+    <button type="button" class="btn block" data-m="color">Colour</button>
     <button type="button" class="btn block" data-m="copy">Copy list</button>
     ${l.kind === 'check' ? `<button type="button" class="btn block" data-m="uncheck"${got ? '' : ' disabled'}>Uncheck all</button>` : ''}
     <button type="button" class="btn block danger" data-m="delete">Delete list</button></div>`;
@@ -1363,23 +1692,38 @@ $('#menuBody').addEventListener('click', e => {
   const b = e.target.closest('[data-m]'); if (!b) return;
   const d = $('#menuDlg'), l = listOf(cur), m = b.dataset.m;
   if (m === 'rename' || m === 'copy') closeThen(d, () => openName(m));
+  else if (m === 'color') closeThen(d, openColors);
   else if (m === 'uncheck') { closeDlg(d); uncheckAll(); }
   else if (m === 'delete' && l) {
     const n = itemsOf(l.id).length;
-    const what = {todo: 'task', media: 'title'}[l.kind] || 'item';
+    const what = l.kind === 'media' ? 'title' : 'item';
     $('#menuBody').innerHTML = `<p>Delete “${esc(l.name)}”${n ? ` and its ${n} ${what}${n > 1 ? 's' : ''}` : ''}?</p>
       <div class="tools"><span class="spacer"></span><button type="button" class="btn" data-m="cancel">Cancel</button><button type="button" class="btn danger strong" data-m="confirm">Delete</button></div>`;
   }
   else if (m === 'cancel') closeDlg(d);
   // Only the list gets a tombstone; its items hide with it, and Undo brings them back as they were.
-  // Render sends the screen Home once the list is gone.
+  // Render sends the screen back to its tab once the list is gone.
   else if (m === 'confirm' && l) closeThen(d, () => {
     const prev = remove('lists', l.id); if (!prev) return;
     toast(`Deleted ${prev.name}`, 'Undo', () => { const {deleted, ...r} = S.lists[prev.id]; put('lists', r); });
   });
 });
 
-/* ===== [app] drag: reorder Home rows and open items by their grip ===== */
+// The colour sheet marks the colour the list shows (stored or from its id). A tap writes only a different name,
+// so tapping the shown colour of a list without one stores it once.
+function openColors() {
+  const l = listOf(cur); if (!l) return;
+  const c = colorOf(l);
+  $('#colorBody').innerHTML = COLOR_KEYS.map(k => `<button type="button" class="swatch" role="radio" data-color="${k}" aria-checked="${k === c}" aria-label="${colorLabel(k)}"></button>`).join('');
+  openDlg($('#colorDlg'));
+}
+$('#colorBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-color]'); if (!b || !$('#colorDlg').open) return;
+  const l = listOf(cur); closeDlg($('#colorDlg'));
+  if (l && l.color !== b.dataset.color) edit('lists', l.id, {color: b.dataset.color});
+});
+
+/* ===== [app] drag: reorder list cards and open items by their grip ===== */
 const DRAG_SLOP = 4;     // px the finger moves before edge scrolling starts
 const DRAG_EDGE = 56;    // px from the top (below header or add box) or bottom edge that scrolls the page
 const DRAG_SPEED = 6;    // px of finger depth in the edge zone per px scrolled per frame
@@ -1390,7 +1734,8 @@ view.addEventListener('pointerdown', e => {
   e.preventDefault();
   try { g.setPointerCapture(e.pointerId); } catch (_) {}
   const from = rows.indexOf(row);
-  dragging = {row, ul, rows, from, to: from, pid: e.pointerId, y0: e.clientY, y: e.clientY, s0: scrollY, moved: false, h: row.offsetHeight,
+  // Rows shift by one pitch: the row's height plus the gap between cards (rows have none).
+  dragging = {row, ul, rows, from, to: from, pid: e.pointerId, y0: e.clientY, y: e.clientY, s0: scrollY, moved: false, h: row.offsetHeight + (parseFloat(getComputedStyle(ul).rowGap) || 0),
     mids: rows.map(r => { const b = r.getBoundingClientRect(); return b.top + scrollY + b.height / 2; })};
   row.classList.add('dragging'); rows.forEach(r => { if (r !== row) r.classList.add('shift'); });
   dragging.raf = requestAnimationFrame(dragScroll);
@@ -1407,13 +1752,15 @@ function dragLayout() {
     r.style.transform = s ? `translateY(${s}px)` : ''; k++;
   });
 }
-// Near the top (below the header or add box) or the bottom edge the page scrolls with the finger.
+// Near the top (below the header or add box) or the bottom edge (above the bottom bar) the page scrolls with
+// the finger.
 function dragScroll() {
   const d = dragging; if (!d) return;
   if (d.moved) {
-    const top = (cur && $('.addbar') ? $('.addbar') : $('header.top')).getBoundingClientRect().bottom;
+    const top = ($('.addbar') || $('header.top')).getBoundingClientRect().bottom;
+    const bottom = $('#tabbar').hidden ? innerHeight : $('#tabbar').getBoundingClientRect().top;
     const v = d.y < top + DRAG_EDGE ? -Math.ceil((top + DRAG_EDGE - d.y) / DRAG_SPEED)
-      : d.y > innerHeight - DRAG_EDGE ? Math.ceil((d.y - innerHeight + DRAG_EDGE) / DRAG_SPEED) : 0;
+      : d.y > bottom - DRAG_EDGE ? Math.ceil((d.y - bottom + DRAG_EDGE) / DRAG_SPEED) : 0;
     if (v) { scrollBy(0, v); dragLayout(); }
   }
   d.raf = requestAnimationFrame(dragScroll);
@@ -1447,7 +1794,7 @@ view.addEventListener('pointercancel', e => dragEnd(e, false));
       for (const m of MAPS) S[m] = saved[m] || {};
     } else if (saved) lockedSchema = saved.schema ?? '?';
   } catch (e) { console.error(e); }
-  applyTheme();
+  applyTheme(); lockBoot();   // locks before the first render, in the chosen theme; the prompt runs while the boot goes on
   render();
   initFolder().catch(e => console.warn('Folder', e));
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e));
