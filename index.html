@@ -357,7 +357,7 @@ dialog.lock::backdrop{background:var(--page)}
 <script>
 'use strict';
 /* ===== [app] config ===== */
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.0.2';
 const APP = {
   id: 'lists', name: 'Lists',            // file app tag, picker id, localStorage prefix
   db: 'lists',                           // IndexedDB name; never change after the first publish
@@ -1102,14 +1102,55 @@ async function openSettings() {
     <div class="result" id="sRes" hidden></div>
     ${MAPS.map(m => `<div class="kv"><span>${esc(APP.maps[m])} on this device</span><span>${live(m).length}</span></div>`).join('')}
     <div class="kv"><span>Protected storage</span><span>${persisted ? 'yes' : 'not granted (sync regularly)'}</span></div>
-    <div class="kv"><span>Version</span><span>${APP_VERSION}</span></div>`;
+    <div class="kv"><span>Version</span><span>${APP_VERSION}</span></div>
+    <div class="section">Start fresh</div>
+    <div id="sWipe"></div>`;
   $('#sDev', body).addEventListener('input', e => { S.device = e.target.value.trim() || guessDevice(); $('#sDevFile', body).textContent = fileName(); save(); });
   $('#sTheme', body).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.ui.theme = b.dataset.t; applyTheme(); save(); $$('#sTheme button', body).forEach(x => x.setAttribute('aria-selected', x === b)); });
   bindLockSettings(body);
   const inst = $('#sInstall', body); if (inst) inst.onclick = async () => { installEvt.prompt(); installEvt = null; inst.remove(); };
   $('#sExport', body).addEventListener('click', () => { const d = new Date(); download(new File([JSON.stringify(exportData(), null, 1)], `${APP.prefix}-backup-${slug(S.device)}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`, {type: 'application/json'})); });
   $('#sImport', body).addEventListener('click', () => { pullTarget = $('#sRes', body); $('#fileIn').click(); });
+  wipeIdle(body);
   openDlg($('#settingsDlg'));
+}
+// Delete all data asks first, in place of its button; Cancel puts the button back.
+function wipeIdle(body) {
+  const box = $('#sWipe', body);
+  box.innerHTML = '<button type="button" class="btn block danger" id="sWipeBtn">Delete all data</button>';
+  $('#sWipeBtn', box).onclick = () => askWipe(body);
+}
+async function askWipe(body) {
+  const box = $('#sWipe', body), h = canFolder ? (dirHandle || await store.get('dir')) : null;
+  box.innerHTML = `<p>Delete every list and item on this device${h ? ` and every ${esc(APP.prefix)}-*.json file in “${esc(h.name)}”` : ''}? This can't be undone. Download a backup first if you might want them.</p>
+    <div class="tools"><span class="spacer"></span><button type="button" class="btn" id="sWipeNo">Cancel</button><button type="button" class="btn danger strong" id="sWipeYes">Delete everything</button></div>`;
+  $('#sWipeNo', box).onclick = () => wipeIdle(body);
+  $('#sWipeYes', box).onclick = async () => {
+    try { const n = await wipeAll(); closeDlg($('#settingsDlg')); toast(`Deleted all data${n ? `, and ${n} sync file${n > 1 ? 's' : ''}` : ''}`); }
+    catch (e) { const r = $('#sRes', body); r.textContent = '⚠️ ' + (e.message || e); r.hidden = false; }
+  };
+}
+// Start fresh: deletes this app's sync files in the connected folder (this device's and any other's, so
+// none brings the old records back), then empties both maps in IndexedDB. The folder goes first: when it
+// can't be opened, nothing is deleted. Device name, theme, sync folder and app lock stay. Returns the
+// number of files deleted. Another device that still has the records writes them again on its next change.
+async function wipeAll() {
+  if (lockedSchema !== null) throw new Error('Saving is off until the app is updated.');
+  clearTimeout(autoT); clearTimeout(saveTimer);
+  const h = canFolder ? (dirHandle || await store.get('dir')) : null;
+  let files = 0;
+  if (h) {
+    if ((await h.queryPermission({mode: 'readwrite'})) !== 'granted' && (await h.requestPermission({mode: 'readwrite'})) !== 'granted') throw new Error('Folder access was not allowed. Nothing was deleted.');
+    const names = [];
+    for await (const [name, fh] of h.entries()) if (fh.kind === 'file' && FILE_RE.test(name)) names.push(name);
+    for (const name of names) { await h.removeEntry(name); files++; }
+    dirHandle = h; folderOK = true; needReconnect = false;
+  }
+  for (const m of MAPS) S[m] = {};
+  S.dirty = {};
+  await store.set('state', S);
+  render();
+  return files;
 }
 $('#settingsBtn').addEventListener('click', openSettings);
 $('#settingsDlg').addEventListener('close', () => { pullTarget = null; render(); });
