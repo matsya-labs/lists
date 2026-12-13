@@ -167,6 +167,7 @@ dialog::backdrop{background:var(--ml-backdrop)}
 [data-color="pink"]{--lc:var(--ml-cat-5)} [data-color="green"]{--lc:var(--ml-cat-6)} [data-color="blue"]{--lc:var(--ml-cat-7)} [data-color="orange"]{--lc:var(--ml-cat-9)}
 .sw{display:inline-block;flex:none;width:12px;height:12px;border-radius:4px;background:var(--lc)}
 #appTitle .sw{margin-right:10px;vertical-align:1px}
+#appTitle .appicon{width:30px;height:30px;border-radius:8px;margin-right:12px;vertical-align:-5px}
 .rtext small .sw{width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
 .swatches{display:flex;flex-wrap:wrap;gap:14px;padding:6px 0 14px}
 .swatch{width:48px;height:48px;border-radius:50%;border:0;background:var(--lc)}
@@ -363,7 +364,7 @@ dialog.lock::backdrop{background:var(--page)}
 <script>
 'use strict';
 /* ===== [app] config ===== */
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.1.1';
 const APP = {
   id: 'lists', name: 'Lists',            // file app tag, picker id, localStorage prefix
   db: 'lists',                           // IndexedDB name; never change after the first publish
@@ -749,7 +750,8 @@ function renderHome() {
   const adds = l ? l.kind === 'media' : tab === 'todo';
   $('#backBtn').hidden = !l; $('#listMenuBtn').hidden = !l; $('#settingsBtn').hidden = !!l; $('#newListBtn').hidden = !!l || tab === 'todo';
   $('#addBtn').hidden = !adds; $('#addBtn').setAttribute('aria-label', l ? 'Add a title' : 'Add a task');
-  $('#appTitle').innerHTML = l ? `${dot(l)}${esc(l.name)}` : esc(TAB_LABEL[tab]);
+  // A tab root shows the app icon before its name; a list screen its colour dot.
+  $('#appTitle').innerHTML = l ? `${dot(l)}${esc(l.name)}` : `<img class="appicon" src="icon.svg" alt="">${esc(TAB_LABEL[tab])}`;
   if (!l) { built = null; view.innerHTML = tab === 'todo' ? `${syncWarning()}${todoSummaryHtml()}<div id="listBody">${todoTabHtml()}</div>` : listsTabHtml(tab); return; }
   // The bar under the summary is built once per list, so a checklist's typed text, focus and the open
   // keyboard survive every render.
