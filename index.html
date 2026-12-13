@@ -144,6 +144,7 @@ dialog::backdrop{background:var(--ml-backdrop)}
 .gotbtn[aria-expanded="true"] svg{transform:rotate(90deg)}
 .empty .btn{margin-top:12px}
 .stack{display:flex;flex-direction:column;gap:8px;margin:6px 0 8px}
+.stack .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
 .btn.danger.strong{border-color:var(--danger)}
 .tools .spacer{flex:1}
 .ichip{display:inline-grid;place-items:center;min-width:44px}
@@ -262,6 +263,7 @@ dialog.lock::backdrop{background:var(--page)}
     <div class="dlgbody">
       <input class="inp" id="nameIn" aria-label="List name" maxlength="80" enterkeyhint="done" autocomplete="off">
       <div class="err" id="nameErr" role="alert"></div>
+      <div class="field" id="nameTypeField" hidden><span class="flabel">Type</span><div class="seg" id="nameType" role="tablist" aria-label="Type"><button type="button" role="tab" data-t="movie">Movies</button><button type="button" role="tab" data-t="series">Series</button><button type="button" role="tab" data-t="book">Books</button></div></div>
     </div>
     <div class="dlgfoot"><span class="spacer"></span><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="nameSave">Save</button></div>
   </div>
@@ -306,7 +308,6 @@ dialog.lock::backdrop{background:var(--page)}
         <div class="hint" id="itLog" hidden></div>
       </div>
       <div id="mediaFields" hidden>
-        <div class="field"><span class="flabel">Type</span><div class="seg" id="itType" role="tablist" aria-label="Type"><button type="button" role="tab" data-t="movie">Movie</button><button type="button" role="tab" data-t="series">Series</button><button type="button" role="tab" data-t="book">Book</button></div></div>
         <div class="field" id="itStatusField"><span class="flabel">Status</span><div class="seg" id="itStatus" role="tablist" aria-label="Status"><button type="button" role="tab" data-s="want">Want</button><button type="button" role="tab" data-s="doing">Doing</button><button type="button" role="tab" data-s="done">Done</button></div></div>
         <div class="field" id="itStarsField"><span class="flabel">Rating</span><div class="stars" id="itStars" role="group" aria-label="Rating"></div></div>
         <div class="hint" id="mediaNewer" hidden></div>
@@ -364,7 +365,7 @@ dialog.lock::backdrop{background:var(--page)}
 <script>
 'use strict';
 /* ===== [app] config ===== */
-const APP_VERSION = '2.1.1';
+const APP_VERSION = '2.2.0';
 const APP = {
   id: 'lists', name: 'Lists',            // file app tag, picker id, localStorage prefix
   db: 'lists',                           // IndexedDB name; never change after the first publish
@@ -456,10 +457,18 @@ const isMedia = it => kindOf(it) === 'media';
 const undated = i => i.due || i.time ? {due: '', time: ''} : {};
 // The open tab of a media list (local, never synced), Want by default.
 const showOf = id => { const v = S.ui.show && S.ui.show[id]; return STATUS.includes(v) ? v : 'want'; };
-// The type chip a media bar starts with: the newest title's type, Movie in an empty list.
-function newestType(listId) {
-  const t = itemsOf(listId).filter(i => knownType(i.type)).sort((a, b) => b.created - a.created)[0];
-  return t ? t.type : 'movie';
+// A watch and read list's type: stored, or (a list from before 2.2 not written yet) its titles' majority.
+const listType = l => l.type == null ? majorityType(itemsOf(l.id)) : l.type;
+const typeOfList = id => typeInfo(listType(S.lists[id]));
+// Lists from before 2.2 get their type written once, so it syncs and no longer follows the titles.
+function typeLists() {
+  if (lockedSchema !== null) return;
+  let n = 0;
+  for (const l of live('lists')) {
+    if (l.kind !== 'media' || l.type != null) continue;
+    S.lists[l.id] = {...l, type: majorityType(itemsOf(l.id)), updated: stamp(l)}; markDirty(`lists:${l.id}`); n++;
+  }
+  if (n) { save(); autoSave(); }
 }
 // Titles of one media list per tab; a status of a newer build counts under Want, where it is shown.
 function mediaCounts(listId) {
@@ -630,8 +639,23 @@ function todoSections(items, T, now = Date.now()) {
 // Watch and read titles: `status` is the source of truth, `done` is stamped when a title becomes Done.
 const STATUS = ['want', 'doing', 'done'];
 const STATUS_LABEL = {want: 'Want', doing: 'Doing', done: 'Done'};
-const TYPES = {movie: ['Movie', 'movie'], series: ['Series', 'series'], book: ['Book', 'book']};   // label, noun
+// A watch and read list has one type (2.2); its titles have none of their own. Each type has its words for
+// the three statuses. A type of a newer build reads as plain titles with Want, Doing and Done.
+const WATCH = {want: 'To watch', doing: 'Watching', done: 'Watched'};
+const TYPES = {movie: {one: 'Movie', many: 'Movies', noun: 'movie', words: WATCH},
+  series: {one: 'Series', many: 'Series', noun: 'series', words: WATCH},
+  book: {one: 'Book', many: 'Books', noun: 'book', words: {want: 'To read', doing: 'Reading', done: 'Read'}}};
+const TYPE_KEYS = Object.keys(TYPES);
+const OTHER_TYPE = {one: 'Title', many: 'Titles', noun: 'title', words: STATUS_LABEL};
 const knownType = t => Object.hasOwn(TYPES, t);
+const typeInfo = t => knownType(t) ? TYPES[t] : OTHER_TYPE;
+// The type of a list from before 2.2: the one most of its titles have (2.1 titles carry a type); a tie or no
+// typed title gives movie.
+function majorityType(items) {
+  const c = {}; for (const i of items) if (knownType(i.type)) c[i.type] = (c[i.type] || 0) + 1;
+  const top = Math.max(0, ...Object.values(c)), best = TYPE_KEYS.filter(t => c[t] === top);
+  return top && best.length === 1 ? best[0] : 'movie';
+}
 const MAX_STARS = 5;
 const okRating = n => Number.isInteger(n) && n >= 1 && n <= MAX_STARS;
 // The stored status, 'want' when absent, or the raw value of a newer build.
@@ -639,9 +663,6 @@ const statusOf = i => i.status == null ? 'want' : i.status;
 const tabOf = i => STATUS.includes(statusOf(i)) ? statusOf(i) : 'want';
 const nextStatus = s => s === 'want' ? 'doing' : s === 'doing' ? 'done' : null;
 const starText = n => '★'.repeat(n);
-// The sheet heading and the noun of a type; "Title" and "title" for an absent or unknown type.
-const mediaHead = t => knownType(t) ? TYPES[t][0] : 'Title';
-const mediaNoun = t => knownType(t) ? TYPES[t][1] : 'title';
 // One tab's titles: Want and Doing in their manual order, Done latest first (`updated` when `done` is missing).
 function mediaSort(items, status) {
   const its = items.filter(i => tabOf(i) === status);
@@ -696,20 +717,23 @@ function mediaTotals(stats) {
   const t = k => stats.reduce((a, s) => a + s[k], 0);
   return {doing: stats.flatMap(s => s.doingTitles), want: t('want'), done: t('done'), all: t('all')};
 }
-// A list screen's compact summary: name, value and bar width ("5 of 12 got", "7 to get").
-function listDetail(kind, st) {
-  if (kind === 'media') return {nm: `${st.done} of ${st.all} done`, val: [st.doing ? `${st.doing} doing` : '', st.want ? `${st.want} want` : ''].filter(Boolean).join(' · ') || 'All done', pct: pct(st.done, st.all)};
+// A list screen's compact summary: name, value and bar width ("5 of 12 got", "3 of 9 read", "2 to watch").
+// `w` is the list type's words (media).
+function listDetail(kind, st, w = STATUS_LABEL) {
+  const lc = x => x.toLowerCase();
+  if (kind === 'media') return {nm: `${st.done} of ${st.all} ${lc(w.done)}`, val: [st.doing ? `${st.doing} ${lc(w.doing)}` : '', st.want ? `${st.want} ${lc(w.want)}` : ''].filter(Boolean).join(' · ') || `All ${lc(w.done)}`, pct: pct(st.done, st.all)};
   return {nm: `${st.got} of ${st.all} got`, val: st.open ? `${st.open} to get` : 'All got', pct: pct(st.got, st.all)};
 }
-// A list card's value, detail line and bar width.
-function cardDetail(kind, st) {
-  if (!st.all) return {val: '', line: 'Empty', pct: 0};
+// A list card's value, detail line and bar width; a media card's line starts with its type (`t`, from typeInfo).
+function cardDetail(kind, st, t = OTHER_TYPE) {
+  const pre = kind === 'media' ? `${t.many} · ` : '';
+  if (!st.all) return {val: '', line: `${pre}Empty`, pct: 0};
   if (kind === 'check') {
     const more = st.open - st.next.length;
     return {val: `${st.got}/${st.all}`, line: st.open ? `${st.next.join(', ')}${more ? ` +${more}` : ''}` : 'All got', pct: pct(st.got, st.all)};
   }
   const d = st.doingTitles[0], w = st.wantTitles[0];
-  return {val: `${st.done}/${st.all}`, line: d ? `Doing: ${d}${w ? ` · next ${w}` : ''}` : w ? `Next: ${w}` : 'All done', pct: pct(st.done, st.all)};
+  return {val: `${st.done}/${st.all}`, line: pre + (d ? `${t.words.doing}: ${d}${w ? ` · next ${w}` : ''}` : w ? `Next: ${w}` : `All ${t.words.done.toLowerCase()}`), pct: pct(st.done, st.all)};
 }
 
 /* ===== [app] home (renderHome is the render entry point for every screen) ===== */
@@ -735,6 +759,7 @@ function renderHome() {
   if (shortcut) { shortcut = false; openShortcut(); }
   if (dragging) { pendingRender = true; return; }
   // 1.0's Due screen and to-do list screens are the To-do tab now (a phone that updated with one open).
+  typeLists();
   if (cur === OLD_DUE || (listOf(cur) && listOf(cur).kind === 'todo')) { history.replaceState(null, ''); cur = null; S.ui.tab = 'todo'; save(); }
   if (cur && !listOf(cur)) {   // deleted here or by a merge: back to its tab
     cur = null;
@@ -774,7 +799,8 @@ const checkBar = () => `<input class="inp" id="addIn" placeholder="Add an item" 
 const mediaBar = () => `<div class="seg mfilter" id="mfilter" role="tablist" aria-label="Show">${STATUS.map(st => `<button type="button" role="tab" data-s="${st}"></button>`).join('')}</div>`;
 function refreshMedia(l) {
   const c = mediaCounts(l.id), show = showOf(l.id);
-  $$('#mfilter [data-s]').forEach(b => { b.textContent = `${STATUS_LABEL[b.dataset.s]} ${c[b.dataset.s]}`; b.setAttribute('aria-selected', b.dataset.s === show); });
+  const w = typeOfList(l.id).words;
+  $$('#mfilter [data-s]').forEach(b => { b.textContent = `${w[b.dataset.s]} ${c[b.dataset.s]}`; b.setAttribute('aria-selected', b.dataset.s === show); });
 }
 // "2 overdue · 1 today" with the overdue part in red, parts with zero left out; '' when both are zero.
 const dueText = c => [c.over ? `<span class="over">${c.over} overdue</span>` : '', c.today ? `${c.today} today` : ''].filter(Boolean).join(' · ');
@@ -792,7 +818,7 @@ function listsTabHtml(kind) {
   const ls = listsOfKind(kind);
   if (!ls.length) return `${syncWarning()}<div class="empty"><b>${kind === 'check' ? 'No checklists yet' : 'No watch and read lists yet'}</b>Tap + to start one.</div>`;
   const stats = ls.map(l => kind === 'check' ? checkStats(itemsOf(l.id)) : mediaStats(itemsOf(l.id)));
-  return `${syncWarning()}${kind === 'check' ? checksSummaryHtml(ls, checksTotals(stats)) : mediaSummaryHtml(mediaTotals(stats))}<ul class="cards" id="homeRows" aria-label="${TAB_LABEL[kind]}">${ls.map((l, k) => listCard(l, cardDetail(kind, stats[k]))).join('')}</ul>`;
+  return `${syncWarning()}${kind === 'check' ? checksSummaryHtml(ls, checksTotals(stats)) : mediaSummaryHtml(mediaTotals(stats))}<ul class="cards" id="homeRows" aria-label="${TAB_LABEL[kind]}">${ls.map((l, k) => listCard(l, cardDetail(kind, stats[k], kind === 'media' ? typeOfList(l.id) : undefined))).join('')}</ul>`;
 }
 function checksSummaryHtml(ls, c) {
   const most = c.most === null ? '' : ` · most in <b>${esc(ls[c.most].name)}</b>`;
@@ -806,7 +832,7 @@ const listCard = (l, d) => `<li class="lrow lcard" data-id="${esc(l.id)}" data-c
 // A list screen's compact summary card in the list's colour; none while the list is empty.
 function listSummaryHtml(l) {
   const its = itemsOf(l.id); if (!its.length) return '';
-  const d = listDetail(l.kind, l.kind === 'media' ? mediaStats(its) : checkStats(its));
+  const d = l.kind === 'media' ? listDetail('media', mediaStats(its), typeOfList(l.id).words) : listDetail(l.kind, checkStats(its));
   return `<div class="card sum compact" data-color="${colorOf(l)}"><span class="nm">${d.nm}</span><span class="rval">${d.val}</span>${bar(d.pct)}</div>`;
 }
 // The date and time column of a dated row: the date (red when overdue) and the time; the time only in Today.
@@ -845,23 +871,22 @@ function todoTabHtml() {
   }
   return h;
 }
-// A media row: type and note on the second line, stars on the right (Done only); a status of a newer build
-// says so. Grips outside Done.
+// A media row: the note on the second line (the type is the list's), stars on the right (Done only); a
+// status of a newer build says so. Grips outside Done.
 function mediaRow(i) {
   const s = statusOf(i), done = s === 'done', parts = [];
   if (!STATUS.includes(s)) parts.push(esc(NEWER));
-  if (knownType(i.type)) parts.push(TYPES[i.type][0]);
   if (i.note) parts.push(esc(i.note));
   const stars = done && okRating(i.rating) ? `<span class="rval rstars" aria-label="${i.rating} of ${MAX_STARS} stars">${starText(i.rating)}</span>` : '';
   const step = s === 'want' ? 'Start' : s === 'doing' ? 'Finish' : 'Rate';
   return `<li class="it${done ? ' mdone' : ''}" data-id="${esc(i.id)}">${tickBtn(i, false, done, step)}${editBtn(`<span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span>${stars}`)}${done ? '' : grip(i.title)}</li>`;
 }
-const MEDIA_EMPTY = {want: ['Nothing on the list', 'Tap + to add.'], doing: ['Nothing started', 'Tap the circle of a title in Want to start it.'], done: ['Nothing finished yet', '']};
+const MEDIA_EMPTY = {want: w => ['Nothing on the list', 'Tap + to add.'], doing: w => ['Nothing started', `Tap the circle of a title in ${w.want} to start it.`], done: () => ['Nothing finished yet', '']};
 function mediaHtml(l) {
-  const its = itemsOf(l.id), show = showOf(l.id), rows = mediaSort(its, show);
-  if (!its.length) return '<div class="empty"><b>Nothing here yet</b>Tap + to add a movie, series or book.</div>';
-  if (!rows.length) return `<div class="empty"><b>${MEDIA_EMPTY[show][0]}</b>${MEDIA_EMPTY[show][1]}</div>`;
-  return `<ul class="rows" id="mediaRows" aria-label="${STATUS_LABEL[show]}">${rows.map(mediaRow).join('')}</ul>`;
+  const its = itemsOf(l.id), show = showOf(l.id), rows = mediaSort(its, show), t = typeOfList(l.id);
+  if (!its.length) return `<div class="empty"><b>Nothing here yet</b>Tap + to add a ${t.noun}.</div>`;
+  if (!rows.length) { const [b, m] = MEDIA_EMPTY[show](t.words); return `<div class="empty"><b>${b}</b>${m}</div>`; }
+  return `<ul class="rows" id="mediaRows" aria-label="${t.words[show]}">${rows.map(mediaRow).join('')}</ul>`;
 }
 function listHtml(l) {
   const T = todayStr(), its = itemsOf(l.id), open = its.filter(isOpen), got = its.filter(i => !isOpen(i));
@@ -1367,9 +1392,10 @@ function advance(id) {
   if (s === 'done') { openRate(id); return; }
   if (!next) { toast(NEWER); return; }
   const undo = prev => () => { if (S.items[id] && !S.items[id].deleted) edit('items', id, prev); };
-  if (next === 'doing') { edit('items', id, {status: 'doing'}); toast(`Doing: ${it.title}`, 'Undo', undo({status: s})); return; }
+  const w = typeOfList(it.list).words;
+  if (next === 'doing') { edit('items', id, {status: 'doing'}); toast(`${w.doing}: ${it.title}`, 'Undo', undo({status: s})); return; }
   edit('items', id, {status: 'done', done: Date.now()});
-  openRate(id, () => { const r = S.items[id].rating; toast(`Done: ${it.title}${okRating(r) ? ` ${starText(r)}` : ''}`, 'Undo', undo({status: s, done: it.done ?? null, rating: it.rating ?? null})); });
+  openRate(id, () => { const r = S.items[id].rating; toast(`${w.done}: ${it.title}${okRating(r) ? ` ${starText(r)}` : ''}`, 'Undo', undo({status: s, done: it.done ?? null, rating: it.rating ?? null})); });
 }
 // Adds an item from a checklist's add box: a title already open there is not added twice; a ticked one is
 // unticked, without its old date. Tasks and titles are added through the item sheet (openNew).
@@ -1465,9 +1491,9 @@ let newKind = null;   // 'todo' | 'media' while the sheet adds, null while it ed
 function openNew() {
   const l = listOf(cur), media = !!l && l.kind === 'media'; if (cur && !media) return;
   newKind = media ? 'media' : 'todo';
-  const blank = media ? {list: cur, title: '', type: newestType(cur), status: showOf(cur)} : {list: TODO_ID, title: '', due: '', time: '', rep: null};
+  const blank = media ? {list: cur, title: '', status: showOf(cur)} : {list: TODO_ID, title: '', due: '', time: '', rep: null};
   fillItem(blank, newKind, true);
-  $('#itemHead').textContent = media ? 'New title' : 'New task';
+  $('#itemHead').textContent = media ? `New ${typeOfList(cur).noun}` : 'New task';
   openDlg($('#itemDlg')); $('#itTitle').focus();
 }
 function openItem(id) {
@@ -1564,8 +1590,8 @@ function todoFields(it) {
   }
   return {due, time, rep};
 }
-// Media fields: each control starts from the stored value and is written only once it was used, so a type,
-// status or rating of a newer build is shown without a selection and kept.
+// Media fields: each control starts from the stored value and is written only once it was used, so a status
+// or rating of a newer build is shown without a selection and kept. The type is the list's: no control.
 let mSheet = null;
 function segSel(box, v) { $$('[role="tab"]', $(box)).forEach(b => b.setAttribute('aria-selected', (b.dataset.t || b.dataset.s) === v)); }
 const starButtons = () => Array.from({length: MAX_STARS}, (_, k) => `<button type="button" data-star="${k + 1}" aria-label="${k + 1} star${k ? 's' : ''}" aria-pressed="false"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></button>`).join('');
@@ -1574,18 +1600,16 @@ $('#itStars').innerHTML = starButtons(); $('#rateStars').innerHTML = starButtons
 function paintStars(box, n) { $$('[data-star]', box).forEach(b => { const k = +b.dataset.star; b.classList.toggle('on', k <= n); b.setAttribute('aria-pressed', k === n); }); }
 function openMediaFields(it) {
   const s = statusOf(it);
-  mSheet = {type: it.type, status: s, rating: it.rating ?? null, touched: {}};
-  segSel('#itType', it.type); segSel('#itStatus', s);
+  const t = typeOfList(it.list);
+  mSheet = {status: s, rating: it.rating ?? null, touched: {}};
+  $$('#itStatus [data-s]').forEach(b => { b.textContent = t.words[b.dataset.s]; });
+  segSel('#itStatus', s);
   paintStars($('#itStars'), okRating(it.rating) ? it.rating : 0);
-  $('#itemHead').textContent = mediaHead(it.type);
-  const newer = (it.type != null && !knownType(it.type)) || !STATUS.includes(s) || (it.rating != null && !okRating(it.rating));
+  $('#itemHead').textContent = t.one;
+  const newer = !STATUS.includes(s) || (it.rating != null && !okRating(it.rating));
   $('#mediaNewer').hidden = !newer; $('#mediaNewer').textContent = `${NEWER} to change this.`;
   $('#itStarsField').hidden = s !== 'done';
 }
-$('#itType').addEventListener('click', e => {
-  const b = e.target.closest('[data-t]'); if (!b) return;
-  mSheet.type = b.dataset.t; mSheet.touched.type = true; segSel('#itType', mSheet.type); if (!newKind) $('#itemHead').textContent = mediaHead(mSheet.type);
-});
 $('#itStatus').addEventListener('click', e => {
   const b = e.target.closest('[data-s]'); if (!b) return;
   mSheet.status = b.dataset.s; mSheet.touched.status = true; segSel('#itStatus', mSheet.status); $('#itStarsField').hidden = mSheet.status !== 'done';
@@ -1600,7 +1624,6 @@ $('#itStars').addEventListener('click', e => {
 // and keeps the rating.
 function mediaFields(it) {
   const f = {}, t = mSheet.touched;
-  if (t.type) f.type = mSheet.type;
   if (t.rating) f.rating = mSheet.rating;
   if (t.status) {
     f.status = mSheet.status;
@@ -1616,11 +1639,12 @@ function mediaFields(it) {
 function addFromSheet(another) {
   const title = norm($('#itTitle').value), media = newKind === 'media';
   if (media && !listOf(cur)) { closeDlg($('#itemDlg')); return false; }   // the list went away meanwhile (a merge)
-  if (!title) { $('#itErr').textContent = `Give the ${media ? mediaNoun(mSheet.type) : 'task'} a name.`; $('#itTitle').focus(); return false; }
+  if (!title) { $('#itErr').textContent = `Give the ${media ? typeOfList(cur).noun : 'task'} a name.`; $('#itTitle').focus(); return false; }
   const note = $('#itNote').value.trim();
   if (media) {
-    const its = itemsOf(cur), k = tkey(title), type = mSheet.type, show = showOf(cur);
-    const same = its.find(i => tkey(i.title) === k && i.type === type);
+    // `type` on the title too, for a device still on 2.1 (which shows a title's own type).
+    const its = itemsOf(cur), k = tkey(title), type = listType(S.lists[cur]), show = showOf(cur);
+    const same = its.find(i => tkey(i.title) === k);
     if (same) { $('#itErr').textContent = `${same.title} is already on the list.`; return false; }
     const first = its.find(i => tabOf(i) === show);
     put('items', {list: cur, title, note, done: show === 'done' ? Date.now() : null, order: between(null, first ? first.order : null), type, status: show, rating: null});
@@ -1643,7 +1667,7 @@ function saveItem() {
   if (!$('#itemDlg').open) return;
   if (newKind) { addFromSheet(false); return; }
   const it = S.items[itemId], todo = isTodo(it), media = isMedia(it), title = norm($('#itTitle').value);
-  if (!title) { $('#itErr').textContent = `Give the ${todo ? 'task' : media ? mediaNoun(mSheet.type) : 'item'} a name.`; return; }
+  if (!title) { $('#itErr').textContent = `Give the ${todo ? 'task' : media ? typeOfList(it.list).noun : 'item'} a name.`; return; }
   let f = {title, note: $('#itNote').value.trim()};
   if (todo) {
     const t = todoFields(it); if (!t) return;
@@ -1674,7 +1698,7 @@ $('#itDelete').addEventListener('click', () => {
 let rateId = null, rateAfter = null;
 function openRate(id, after = null) {
   const it = S.items[id]; rateId = id; rateAfter = after;
-  $('#rateTitle').textContent = it.title;
+  $('#rateTitle').textContent = it.title; $('#rateBack').textContent = `Back to ${typeOfList(it.list).words.doing}`;
   paintStars($('#rateStars'), okRating(it.rating) ? it.rating : 0);
   openDlg($('#rateDlg'));
 }
@@ -1692,7 +1716,7 @@ $('#rateBack').addEventListener('click', () => {
   const it = S.items[id]; if (it.deleted || statusOf(it) !== 'done') return;
   const prev = it.done ?? null;
   edit('items', id, {status: 'doing', done: null});
-  toast(`${STATUS_LABEL.doing}: ${it.title}`, 'Undo', () => { if (!S.items[id].deleted) edit('items', id, {status: 'done', done: prev}); });
+  toast(`${typeOfList(it.list).words.doing}: ${it.title}`, 'Undo', () => { if (!S.items[id].deleted) edit('items', id, {status: 'done', done: prev}); });
 });
 $('#rateDlg').addEventListener('close', () => { const f = rateAfter; rateAfter = null; if (f) f(); });
 
@@ -1705,6 +1729,9 @@ function openName(mode) {
   $('#nameTitle').textContent = {new: 'New list', rename: 'Rename list', copy: 'Copy list'}[mode];
   $('#nameSave').textContent = {new: 'Create', rename: 'Save', copy: 'Copy'}[mode];
   const inp = $('#nameIn'); inp.value = mode === 'new' ? '' : mode === 'copy' ? `${l.name} copy` : l.name; $('#nameErr').textContent = '';
+  // A new watch and read list asks its type too, Movies first.
+  const typed = mode === 'new' && tabOfUi() === 'media';
+  $('#nameTypeField').hidden = !typed; if (typed) segSel('#nameType', 'movie');
   openDlg($('#nameDlg')); inp.focus(); if (mode !== 'new') inp.select();
 }
 function saveName() {
@@ -1714,7 +1741,8 @@ function saveName() {
   closeThen($('#nameDlg'), () => {
     if (mode === 'new') {
       const ls = allLists();
-      openList(put('lists', {name, kind: tabOfUi(), color: freeColor(), order: between(ls.length ? ls[ls.length - 1].order : null, null)}).id);
+      const kind = tabOfUi(), type = kind === 'media' ? $('#nameType [aria-selected="true"]').dataset.t : null;
+      openList(put('lists', {name, kind, ...(type && {type}), color: freeColor(), order: between(ls.length ? ls[ls.length - 1].order : null, null)}).id);
     } else if (mode === 'rename' && src) {
       if (src.name !== name) edit('lists', src.id, {name});
     } else if (mode === 'copy' && src) copyList(src, name);
@@ -1724,16 +1752,18 @@ function saveName() {
 // checklist copies every item unticked and without dates; a media list copies every title back to Want, unrated.
 function copyList(src, name) {
   const ls = allLists(), i = ls.findIndex(x => x.id === src.id), next = ls[i + 1];
-  const c = put('lists', {name, kind: src.kind, color: freeColor(), order: between(src.order, next ? next.order : null)});
+  const type = src.kind === 'media' ? listType(src) : null;
+  const c = put('lists', {name, kind: src.kind, ...(type != null && {type}), color: freeColor(), order: between(src.order, next ? next.order : null)});
   if (!fits(c.order, src.order, next ? next.order : null)) { const ids = ls.map(x => x.id); ids.splice(i + 1, 0, c.id); place('lists', ids, c.id); }
   for (const it of itemsOf(src.id)) {
-    if (src.kind === 'media') put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order, ...(it.type != null && {type: it.type}), status: 'want', rating: null});
+    if (src.kind === 'media') put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order, ...(knownType(type) && {type}), status: 'want', rating: null});
     else put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order});
   }
   history.replaceState({scr: c.id}, ''); cur = c.id; render(); scrollTo(0, 0);
   toast(`Copied to ${name}`);
 }
 $('#nameSave').addEventListener('click', saveName);
+$('#nameType').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) segSel('#nameType', b.dataset.t); });
 $('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveName(); } });
 function openMenu() {
   const l = listOf(cur); if (!l) return;
@@ -1742,6 +1772,7 @@ function openMenu() {
   $('#menuBody').innerHTML = `<div class="stack">
     <button type="button" class="btn block" data-m="rename">Rename</button>
     <button type="button" class="btn block" data-m="color">Colour</button>
+    ${l.kind === 'media' ? `<button type="button" class="btn block" data-m="type">Type: ${typeInfo(listType(l)).many}</button>` : ''}
     <button type="button" class="btn block" data-m="copy">Copy list</button>
     ${l.kind === 'check' ? `<button type="button" class="btn block" data-m="uncheck"${got ? '' : ' disabled'}>Uncheck all</button>` : ''}
     <button type="button" class="btn block danger" data-m="delete">Delete list</button></div>`;
@@ -1753,6 +1784,12 @@ $('#menuBody').addEventListener('click', e => {
   if (m === 'rename' || m === 'copy') closeThen(d, () => openName(m));
   else if (m === 'color') closeThen(d, openColors);
   else if (m === 'uncheck') { closeDlg(d); uncheckAll(); }
+  // Type: the three types in place of the menu; a tap writes only a different type.
+  else if (m === 'type' && l) {
+    const t = listType(l);
+    $('#menuBody').innerHTML = `<div class="stack">${TYPE_KEYS.map(k => `<button type="button" class="btn block" data-m="settype" data-t="${k}" aria-pressed="${k === t}">${TYPES[k].many}${k === t ? ' ✓' : ''}</button>`).join('')}</div>`;
+  }
+  else if (m === 'settype' && l) { closeDlg(d); if (l.type !== b.dataset.t) edit('lists', l.id, {type: b.dataset.t}); }
   else if (m === 'delete' && l) {
     const n = itemsOf(l.id).length;
     const what = l.kind === 'media' ? 'title' : 'item';

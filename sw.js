@@ -1,6 +1,6 @@
 // Lists service worker: makes the app work offline.
 // Bump VERSION whenever you change index.html so phones pick up the new build.
-const VERSION = 'lists-v2.1.1';
+const VERSION = 'lists-v2.2.0';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './matsya.css', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
