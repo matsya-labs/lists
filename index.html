@@ -373,7 +373,7 @@ dialog.lock::backdrop{background:var(--page)}
 <script>
 'use strict';
 /* ===== [app] config ===== */
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.3.1';
 const APP = {
   id: 'lists', name: 'Lists',            // file app tag, picker id, localStorage prefix
   db: 'lists',                           // IndexedDB name; never change after the first publish
@@ -603,6 +603,9 @@ function agoLabel(s, T) {
 const waiting = (i, T) => !!(i.rep && i.last && i.done == null && i.due && i.due === i.last.next && i.due > T);
 // When a row of Completed was completed: `done`, or the waiting repeat's completion.
 const doneAt = i => i.done ?? (i.last && i.last.ts) ?? 0;
+// The day a task counts as due: a repeat that wasn't done on its date is simply due today (2.3.1, the
+// owner: missed repeats never show in Overdue); anything else its own date.
+const dueDay = (i, T) => i.rep && i.due && i.due < T ? T : i.due || '';
 const byStar = (a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0);
 const repEvery = rep => Math.max(1, Math.floor(rep.every) || 1);
 function repLabel(rep) {
@@ -637,14 +640,15 @@ function firstOn(rep, T) {
   return dstr(x);
 }
 const presetDate = (m, T) => m === 'today' ? T : m === 'tomorrow' ? addDays(T, 1) : weekendDate(T);
-// Sections of a to-do list by date only (a time earlier than now still counts as Today); starred tasks first
+// Sections of a to-do list by date only (a time earlier than now still counts as Today; a missed repeat too,
+// see dueDay); starred tasks first
 // in each open section. Done (Completed) holds the last DONE_DAYS days and the waiting repeats, latest first.
 function todoSections(items, T, now = Date.now()) {
   const s = {over: [], today: [], up: [], nodate: [], done: []};
   for (const i of items) {
     if (waiting(i, T)) { s.done.push(i); continue; }
     if (!isOpen(i)) { if (now - i.done < DONE_DAYS * DAY) s.done.push(i); continue; }
-    const d = i.due || '';
+    const d = dueDay(i, T);
     (!d ? s.nodate : d < T ? s.over : d === T ? s.today : s.up).push(i);
   }
   const byTime = (a, b) => (a.time || '') === (b.time || '') ? 0 : !a.time ? -1 : !b.time ? 1 : a.time < b.time ? -1 : 1;
@@ -713,7 +717,7 @@ function todoSummary(items, T) {
     for (const ts of i.log || []) if (localDay(ts) === T) c.doneToday++;
     if (!isOpen(i)) { if (localDay(i.done) === T) c.doneToday++; continue; }
     if (waiting(i, T)) continue;
-    const d = i.due || '';
+    const d = dueDay(i, T);
     c[!d ? 'nodate' : d < T ? 'over' : d === T ? 'today' : 'up']++;
   }
   return c;
@@ -857,7 +861,7 @@ const starBtn = i => `<button type="button" class="starbtn" data-do="star" aria-
 function whenLine(i, T, date) {
   const t = i.time || '', d = date && i.due ? (i.due < T ? agoLabel(i.due, T) : dateLabel(i.due, T)) : '';
   const txt = [d, t].filter(Boolean).join(', ');
-  return txt ? `<span class="dl${i.due && i.due < T ? ' over' : ''}">${SVG_CLOCK}${esc(txt)}</span>` : '';
+  return txt ? `<span class="dl${d && i.due < T ? ' over' : ''}">${SVG_CLOCK}${esc(txt)}</span>` : '';
 }
 function todoRow(i, T, {grip: g = false, date = true} = {}) {
   const wait = waiting(i, T), open = isOpen(i) && !wait, task = isTodo(i), parts = [], rp = i.rep && repLabel(i.rep);
