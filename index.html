@@ -133,6 +133,14 @@ dialog::backdrop{background:var(--ml-backdrop)}
 .it.done .tick,.it.mdone .tick{background:var(--accent)}
 .it.done .tick svg,.it.mdone .tick svg{visibility:visible}
 .it.done .rtext b{color:var(--ink2);text-decoration:line-through;font-weight:450}
+.trow .rtext b{font-weight:400}
+.trow .rtext small .dl,.trow .rtext small .rp{white-space:nowrap}
+.trow .rtext small .dl.over{color:var(--danger);font-weight:600}
+.trow .rtext small svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.starbtn{flex:none;width:48px;border:0;background:transparent;color:var(--ink2);display:grid;place-items:center;border-radius:inherit}
+.starbtn svg{width:22px;height:22px;fill:none}
+.starbtn[aria-pressed="true"]{color:var(--accent)}
+.starbtn[aria-pressed="true"] svg{fill:currentColor}
 .addbar{position:sticky;top:var(--hdrh,61px);z-index:4;background:var(--page);margin:0 -16px;padding:10px 16px 6px}
 .sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:84px;overflow:hidden}
 .sugg .mini{min-height:38px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -365,7 +373,7 @@ dialog.lock::backdrop{background:var(--page)}
 <script>
 'use strict';
 /* ===== [app] config ===== */
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 const APP = {
   id: 'lists', name: 'Lists',            // file app tag, picker id, localStorage prefix
   db: 'lists',                           // IndexedDB name; never change after the first publish
@@ -583,6 +591,19 @@ function dateLabel(s, T) {
   return `${DOW[isoDow(s) - 1]} ${d} ${MON[m - 1]}${y !== ymd(T)[0] ? ` ${y}` : ''}`;
 }
 const inText = l => /^(Today|Tomorrow|Yesterday)$/.test(l) ? l.toLowerCase() : l;   // "due tomorrow"
+// An overdue date as Google Tasks says it: "Yesterday", "4 days ago" up to AGO_DAYS, then the date.
+const AGO_DAYS = 6;
+function agoLabel(s, T) {
+  const n = dnum(T) - dnum(s);
+  return n >= 2 && n <= AGO_DAYS ? `${n} days ago` : dateLabel(s, T);
+}
+// A completed repeat waits in Completed until its next date: completing stored `last` = {ts, from, next}
+// (the completion, the due date before and after), and `due` is still that next date, after today. A date
+// moved by hand (here or on an older build) no longer matches `last.next`, so the task is simply open.
+const waiting = (i, T) => !!(i.rep && i.last && i.done == null && i.due && i.due === i.last.next && i.due > T);
+// When a row of Completed was completed: `done`, or the waiting repeat's completion.
+const doneAt = i => i.done ?? (i.last && i.last.ts) ?? 0;
+const byStar = (a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0);
 const repEvery = rep => Math.max(1, Math.floor(rep.every) || 1);
 function repLabel(rep) {
   if (!rep) return '';
@@ -616,22 +637,23 @@ function firstOn(rep, T) {
   return dstr(x);
 }
 const presetDate = (m, T) => m === 'today' ? T : m === 'tomorrow' ? addDays(T, 1) : weekendDate(T);
-// Sections of a to-do list by date only (a time earlier than now still counts as Today); Done holds the
-// last DONE_DAYS days, latest first.
+// Sections of a to-do list by date only (a time earlier than now still counts as Today); starred tasks first
+// in each open section. Done (Completed) holds the last DONE_DAYS days and the waiting repeats, latest first.
 function todoSections(items, T, now = Date.now()) {
   const s = {over: [], today: [], up: [], nodate: [], done: []};
   for (const i of items) {
+    if (waiting(i, T)) { s.done.push(i); continue; }
     if (!isOpen(i)) { if (now - i.done < DONE_DAYS * DAY) s.done.push(i); continue; }
     const d = i.due || '';
     (!d ? s.nodate : d < T ? s.over : d === T ? s.today : s.up).push(i);
   }
   const byTime = (a, b) => (a.time || '') === (b.time || '') ? 0 : !a.time ? -1 : !b.time ? 1 : a.time < b.time ? -1 : 1;
   const byDue = (a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0;
-  s.over.sort((a, b) => byDue(a, b) || byTime(a, b) || byOrder(a, b));
-  s.up.sort((a, b) => byDue(a, b) || byTime(a, b) || byOrder(a, b));
-  s.today.sort((a, b) => byTime(a, b) || byOrder(a, b));
-  s.nodate.sort(byOrder);
-  s.done.sort((a, b) => b.done - a.done);
+  s.over.sort((a, b) => byStar(a, b) || byDue(a, b) || byTime(a, b) || byOrder(a, b));
+  s.up.sort((a, b) => byStar(a, b) || byDue(a, b) || byTime(a, b) || byOrder(a, b));
+  s.today.sort((a, b) => byStar(a, b) || byTime(a, b) || byOrder(a, b));
+  s.nodate.sort((a, b) => byStar(a, b) || byOrder(a, b));
+  s.done.sort((a, b) => doneAt(b) - doneAt(a));
   return s;
 }
 
@@ -681,7 +703,6 @@ const colorOf = l => Object.hasOwn(COLORS, l.color) ? l.color : COLOR_KEYS[hashI
 
 /* ===== [app] summaries (pure, no DOM) ===== */
 const PREVIEW = 3;                                       // open items named on a checklist card
-const DOING_PREVIEW = 2;                                 // Doing titles named on the Watch & read summary
 // Bar width in percent; anything above zero shows at least a sliver.
 const pct = (x, all) => !all || !x ? 0 : Math.max(2, Math.round(x / all * 100));
 // The To-do tab's numbers: open by section, and what was completed today (one-off tasks and checklist items
@@ -691,6 +712,7 @@ function todoSummary(items, T) {
   for (const i of items) {
     for (const ts of i.log || []) if (localDay(ts) === T) c.doneToday++;
     if (!isOpen(i)) { if (localDay(i.done) === T) c.doneToday++; continue; }
+    if (waiting(i, T)) continue;
     const d = i.due || '';
     c[!d ? 'nodate' : d < T ? 'over' : d === T ? 'today' : 'up']++;
   }
@@ -704,18 +726,6 @@ function mediaStats(items) {
   const c = {want: 0, doing: 0, done: 0, all: items.length, doingTitles: [], wantTitles: []};
   for (const s of STATUS) for (const i of mediaSort(items, s)) { c[s]++; if (s !== 'done') c[`${s}Titles`].push(i.title); }
   return c;
-}
-// The Checklists summary over the stats of every checklist: `most` is the index of the list with the most to
-// get, when there are two lists or more and anything to get.
-function checksTotals(stats) {
-  const open = stats.reduce((a, s) => a + s.open, 0), got = stats.reduce((a, s) => a + s.got, 0);
-  const most = stats.length > 1 && open ? stats.reduce((m, s, k) => s.open > stats[m].open ? k : m, 0) : null;
-  return {open, got, all: open + got, most};
-}
-// The Watch & read summary over the stats of every media list: `doing` holds the Doing titles.
-function mediaTotals(stats) {
-  const t = k => stats.reduce((a, s) => a + s[k], 0);
-  return {doing: stats.flatMap(s => s.doingTitles), want: t('want'), done: t('done'), all: t('all')};
 }
 // A list screen's compact summary: name, value and bar width ("5 of 12 got", "3 of 9 read", "2 to watch").
 // `w` is the list type's words (media).
@@ -804,7 +814,6 @@ function refreshMedia(l) {
 }
 // "2 overdue · 1 today" with the overdue part in red, parts with zero left out; '' when both are zero.
 const dueText = c => [c.over ? `<span class="over">${c.over} overdue</span>` : '', c.today ? `${c.today} today` : ''].filter(Boolean).join(' · ');
-const nums = parts => parts.filter(([n]) => n).map(([n, t]) => `<b>${n}</b> ${t}`).join(' · ');
 // The To-do tab's summary: one line ("3 overdue · 2 today · 1 upcoming", or All clear), what was done today
 // on the right, and a bar of done today against done and due; none while the tab is empty.
 function todoSummaryHtml() {
@@ -813,20 +822,12 @@ function todoSummaryHtml() {
   const line = [dueText(s), s.up ? `${s.up} upcoming` : ''].filter(Boolean).join(' · ') || 'All clear';
   return `<div class="card sum compact" id="todoSum"><span class="nm">${line}</span><span class="rval">${s.doneToday ? `${s.doneToday} done today` : ''}</span>${total ? bar(pct(s.doneToday, total)) : ''}</div>`;
 }
-// The Checklists and Watch & read tabs: a summary card and a card per list of the tab's kind.
+// The Checklists and Watch & read tabs: a card per list of the tab's kind (no summary card since 2.3).
 function listsTabHtml(kind) {
   const ls = listsOfKind(kind);
   if (!ls.length) return `${syncWarning()}<div class="empty"><b>${kind === 'check' ? 'No checklists yet' : 'No watch and read lists yet'}</b>Tap + to start one.</div>`;
   const stats = ls.map(l => kind === 'check' ? checkStats(itemsOf(l.id)) : mediaStats(itemsOf(l.id)));
-  return `${syncWarning()}${kind === 'check' ? checksSummaryHtml(ls, checksTotals(stats)) : mediaSummaryHtml(mediaTotals(stats))}<ul class="cards" id="homeRows" aria-label="${TAB_LABEL[kind]}">${ls.map((l, k) => listCard(l, cardDetail(kind, stats[k], kind === 'media' ? typeOfList(l.id) : undefined))).join('')}</ul>`;
-}
-function checksSummaryHtml(ls, c) {
-  const most = c.most === null ? '' : ` · most in <b>${esc(ls[c.most].name)}</b>`;
-  return `<div class="card sum"><div class="label">To get</div><div class="big">${c.open}</div><div class="sub">on ${ls.length} checklist${ls.length > 1 ? 's' : ''}${most}</div>${c.all ? `${bar(pct(c.got, c.all))}<div class="sub"><b>${c.got}</b> of ${c.all} items got</div>` : ''}</div>`;
-}
-function mediaSummaryHtml(c) {
-  const n = c.doing.length, more = n - DOING_PREVIEW, rest = nums([[c.want, 'want'], [c.done, 'done']]);
-  return `<div class="card sum"><div class="label">Doing</div><div class="big">${n}</div>${n ? `<div class="sub">${esc(c.doing.slice(0, DOING_PREVIEW).join(' · '))}${more > 0 ? ` +${more}` : ''}</div>` : ''}${c.all ? bar(pct(c.done, c.all)) : ''}${rest ? `<div class="sub">${rest}</div>` : ''}</div>`;
+  return `${syncWarning()}<ul class="cards" id="homeRows" aria-label="${TAB_LABEL[kind]}">${ls.map((l, k) => listCard(l, cardDetail(kind, stats[k], kind === 'media' ? typeOfList(l.id) : undefined))).join('')}</ul>`;
 }
 const listCard = (l, d) => `<li class="lrow lcard" data-id="${esc(l.id)}" data-color="${colorOf(l)}"><button type="button" class="rmain" data-do="open"><span class="rtext"><span class="l1"><span class="sw"></span><b>${esc(l.name)}</b>${d.val ? `<span class="rval">${d.val}</span>` : ''}</span><small>${esc(d.line)}</small>${bar(d.pct)}</span></button>${grip(l.name)}</li>`;
 // A list screen's compact summary card in the list's colour; none while the list is empty.
@@ -845,14 +846,34 @@ function whenVal(i, T, date) {
 const tickBtn = (i, box, pressed, label) => `<button type="button" class="tickbtn" data-do="tick" aria-pressed="${pressed}" aria-label="${label} ${esc(i.title)}"><span class="tick${box ? ' box' : ''}">${SVG_CHECK}</span></button>`;
 const editBtn = inner => `<button type="button" class="rmain" data-do="edit">${inner}</button>`;
 const itemRow = (i, open, T) => `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}">${tickBtn(i, true, !open, 'Got')}${editBtn(`<span class="rtext"><b>${esc(i.title)}</b>${i.note ? `<small>${esc(i.note)}</small>` : ''}</span>${whenVal(i, T, true)}`)}${open ? grip(i.title) : ''}</li>`;
-// A row of the To-do tab: a task (circle; repeat rule and note) or a dated checklist item (box; its list's
-// dot and name, then the note). Date and time sit on the right.
+// A row of the To-do tab, like Google Tasks: a task (circle) or a dated checklist item (box), the title in
+// regular weight, and under it the date and time with a clock (red when overdue; the time only in Today),
+// the repeat, the checklist's dot and name and the note. A completed row says when it was done, and a
+// waiting repeat its next date. Open rows end in a star.
+const SVG_CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const SVG_REP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>';
+const SVG_STAR = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>';
+const starBtn = i => `<button type="button" class="starbtn" data-do="star" aria-pressed="${!!i.star}" aria-label="Star ${esc(i.title)}">${SVG_STAR}</button>`;
+function whenLine(i, T, date) {
+  const t = i.time || '', d = date && i.due ? (i.due < T ? agoLabel(i.due, T) : dateLabel(i.due, T)) : '';
+  const txt = [d, t].filter(Boolean).join(', ');
+  return txt ? `<span class="dl${i.due && i.due < T ? ' over' : ''}">${SVG_CLOCK}${esc(txt)}</span>` : '';
+}
 function todoRow(i, T, {grip: g = false, date = true} = {}) {
-  const open = isOpen(i), task = isTodo(i), parts = [];
-  if (!task) parts.push(`${dot(S.lists[i.list])}${esc(S.lists[i.list].name)}`);
-  if (i.rep && repLabel(i.rep)) parts.push(`↻ ${esc(repLabel(i.rep))}`);
-  if (i.note) parts.push(esc(i.note));
-  return `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}">${tickBtn(i, !task, !open, task ? 'Done' : 'Got')}${editBtn(`<span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span>${whenVal(i, T, date)}`)}${g ? grip(i.title) : ''}</li>`;
+  const wait = waiting(i, T), open = isOpen(i) && !wait, task = isTodo(i), parts = [], rp = i.rep && repLabel(i.rep);
+  let lines;
+  if (open) {
+    const w = whenLine(i, T, date); if (w) parts.push(w);
+    if (rp) parts.push(`<span class="rp">${SVG_REP}${esc(rp)}</span>`);
+    if (!task) parts.push(`${dot(S.lists[i.list])}${esc(S.lists[i.list].name)}`);
+    if (i.note) parts.push(esc(i.note));
+    lines = parts.length ? `<small>${parts.join(' · ')}</small>` : '';
+  } else {
+    const on = localDay(doneAt(i)), dl = dateLabel(on, T);
+    lines = `<small>Done${/^(Today|Yesterday)$/.test(dl) ? ` ${dl.toLowerCase()}` : `: ${dl}`}${!task ? ` · ${dot(S.lists[i.list])}${esc(S.lists[i.list].name)}` : ''}</small>`;
+    if (wait) lines += `<small><span class="rp">${SVG_REP}Next: ${esc(dateLabel(i.due, T))}</span></small>`;
+  }
+  return `<li class="it trow${open ? '' : ' done'}" data-id="${esc(i.id)}">${tickBtn(i, !task, !open, open ? (task ? 'Done' : 'Got') : 'Uncheck')}${editBtn(`<span class="rtext"><b>${esc(i.title)}</b>${lines}</span>`)}${open ? starBtn(i) : ''}${g ? grip(i.title) : ''}</li>`;
 }
 const section = (title, id, rows, act = '') => rows ? `<div class="sechead"><div class="section">${title}</div>${act}</div><ul class="rows" id="${id}" aria-label="${title}">${rows}</ul>` : '';
 function todoTabHtml() {
@@ -866,8 +887,8 @@ function todoTabHtml() {
   h += section('Upcoming', 'upRows', s.up.map(i => todoRow(i, T)).join(''));
   h += section('No date', 'nodateRows', s.nodate.map(i => todoRow(i, T, {grip: true})).join(''));
   if (s.done.length) {
-    h += `<div class="gothead"><button type="button" class="gotbtn" data-do="got" aria-expanded="${doneOpen}">${SVG_CHEV}Done · ${s.done.length}</button></div>`;
-    if (doneOpen) h += `<ul class="rows" id="doneRows" aria-label="Done">${s.done.map(i => todoRow(i, T)).join('')}</ul>`;
+    h += `<div class="gothead"><button type="button" class="gotbtn" data-do="got" aria-expanded="${doneOpen}">${SVG_CHEV}Completed (${s.done.length})</button></div>`;
+    if (doneOpen) h += `<ul class="rows" id="doneRows" aria-label="Completed">${s.done.map(i => todoRow(i, T)).join('')}</ul>`;
   }
   return h;
 }
@@ -1361,23 +1382,28 @@ function tick(id) {
   edit('items', id, {done: Date.now()});
   toast(`Got ${it.title}`, 'Undo', () => { if (S.items[id]) edit('items', id, {done: null}); });
 }
-// Completing a to-do: a one-off goes to Done; a repeating task moves `due` on and logs the completion, so
-// it never sits in Done. Undo of a repeat restores `due` and removes only its own log entry, so an entry
-// another device added meanwhile survives. In Done a tap reopens the task.
+// Completing a to-do: a one-off goes to Done; a repeating task moves `due` on, logs the completion and
+// stores `last`, so it waits ticked in Completed until its next date (`waiting`). Undo of a repeat, and a
+// tap on it in Completed, restore `due` and remove only its own log entry, so an entry another device added
+// meanwhile survives. In Done a tap reopens a one-off.
+function uncomplete(id) {
+  const it = S.items[id], {ts, from} = it.last, log = [...(it.log || [])], k = log.lastIndexOf(ts);
+  if (k >= 0) log.splice(k, 1);
+  edit('items', id, {due: from, log, last: null});
+}
 function complete(id) {
   const it = S.items[id];
+  if (waiting(it, todayStr())) { uncomplete(id); return; }
   if (!isOpen(it)) { edit('items', id, {done: null}); return; }
   const live = () => S.items[id] && !S.items[id].deleted;
   if (it.rep) {
     const T = todayStr(), next = nextDue(it.rep, it.due || T, T);
     if (!next) { toast(NEWER); return; }
     const prev = it.due || '', ts = Date.now();
-    edit('items', id, {due: next, log: [...(it.log || []), ts]});
+    edit('items', id, {due: next, log: [...(it.log || []), ts], last: {ts, from: prev, next}});
     toast(`${it.title}: next ${inText(dateLabel(next, T))}`, 'Undo', () => {
-      if (!live()) return;
-      const log = [...(S.items[id].log || [])], k = log.lastIndexOf(ts);
-      if (k >= 0) log.splice(k, 1);
-      edit('items', id, {due: prev, log});
+      if (!live() || !S.items[id].last || S.items[id].last.ts !== ts) return;
+      uncomplete(id);
     });
     return;
   }
@@ -1448,6 +1474,7 @@ view.addEventListener('click', e => {
   const a = b.dataset.do;
   if (a === 'open') { if (listOf(id)) openList(id); }
   else if (a === 'tick') tick(id);
+  else if (a === 'star') { const it = S.items[id]; if (it && !it.deleted) edit('items', id, {star: !it.star}); }
   else if (a === 'edit') openItem(id);
   else if (a === 'moveover') moveOverdue();
   else if (a === 'got') { const k = cur || TODO_ID; (S.ui.got || (S.ui.got = {}))[k] = !S.ui.got[k]; save(); render(); }
@@ -1673,12 +1700,13 @@ function saveItem() {
     const t = todoFields(it); if (!t) return;
     f = {...f, ...t};
     if (t.rep && !isOpen(it)) f.done = null;
+    if (it.last && (t.due !== (it.due || '') || canon(t.rep) !== canon(it.rep || null))) f.last = null;
   } else if (isCheck(it)) {
     const {due, time} = todoFields(it); f = {...f, due, time};
   }
   if (media) f = {...f, ...mediaFields(it)};
   closeDlg($('#itemDlg'));
-  const val = (r, k) => k === 'rep' ? canon(r.rep || null) : k === 'status' ? statusOf(r) : (r[k] ?? '');
+  const val = (r, k) => k === 'rep' || k === 'last' ? canon(r[k] || null) : k === 'status' ? statusOf(r) : (r[k] ?? '');
   if (Object.keys(f).some(k => val(f, k) !== val(it, k))) edit('items', itemId, f);
 }
 $('#itSave').addEventListener('click', saveItem);
