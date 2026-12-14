@@ -162,6 +162,7 @@ dialog::backdrop{background:var(--ml-backdrop)}
 .sheetchips{margin:0 0 8px}
 .repevery{gap:10px;margin-top:10px}
 .repevery .inp{width:72px;flex:none}
+.repend{margin-top:10px}
 .wkdays{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 0}
 .wkdays .mini{min-width:40px;padding:7px 0}
 .mfilter{display:flex;margin-top:8px}
@@ -309,6 +310,9 @@ dialog.lock::backdrop{background:var(--page)}
             <div class="row2 repevery"><label for="repEvery">Every</label><input type="number" class="inp" id="repEvery" inputmode="numeric" min="1" max="99" value="1"><span id="repUnit">weeks</span></div>
             <div class="wkdays" id="wkdays" role="group" aria-label="On these days"></div>
             <div class="field"><span class="flabel">Count from</span><div class="seg" id="repFrom" role="tablist" aria-label="Count from"><button type="button" role="tab" data-f="due">Due date</button><button type="button" role="tab" data-f="done">When done</button></div></div>
+            <div class="field"><span class="flabel">Ends</span><div class="seg" id="repEnd" role="tablist" aria-label="Ends"><button type="button" role="tab" data-e="never">Never</button><button type="button" role="tab" data-e="on">On a date</button><button type="button" role="tab" data-e="after">After</button></div>
+              <div class="row2 repend" id="repOnRow" hidden><input type="date" class="inp" id="repOn" aria-label="Ends on"></div>
+              <div class="row2 repevery" id="repAfterRow" hidden><input type="number" class="inp" id="repAfter" inputmode="numeric" min="1" max="999" aria-label="Ends after this many times"><span>times</span></div></div>
             <div class="hint" id="repHint"></div>
           </div>
           <div class="err" id="repErr" role="alert"></div>
@@ -373,7 +377,7 @@ dialog.lock::backdrop{background:var(--page)}
 <script>
 'use strict';
 /* ===== [app] config ===== */
-const APP_VERSION = '2.3.1';
+const APP_VERSION = '2.4.0';
 const APP = {
   id: 'lists', name: 'Lists',            // file app tag, picker id, localStorage prefix
   db: 'lists',                           // IndexedDB name; never change after the first publish
@@ -608,6 +612,25 @@ const doneAt = i => i.done ?? (i.last && i.last.ts) ?? 0;
 const dueDay = (i, T) => i.rep && i.due && i.due < T ? T : i.due || '';
 const byStar = (a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0);
 const repEvery = rep => Math.max(1, Math.floor(rep.every) || 1);
+// The end of a repeat (2.4): `rep.end` is absent (never), {on: 'YYYY-MM-DD'} (no date after it) or
+// {after: n, since: ts} (n completions logged from `since`, the moment the end was set). An end of a newer
+// build reads as never.
+const MAX_AFTER = 999;
+const okAfter = n => Number.isInteger(n) && n >= 1 && n <= MAX_AFTER;
+const endKind = rep => !rep || !rep.end ? 'never' : rep.end.on ? 'on' : okAfter(rep.end.after) ? 'after' : 'never';
+const doneSince = (it, since) => (it.log || []).filter(t => t >= since).length;
+// Whether completing on T with the next date `next` is the last time: the next date is after the end date,
+// or this completion is the n-th since the end was set.
+function lastTime(it, next) {
+  const k = endKind(it.rep);
+  return k === 'on' ? next > it.rep.end.on : k === 'after' ? doneSince(it, it.rep.end.since) + 1 >= it.rep.end.after : false;
+}
+function endLabel(it, T) {
+  const k = endKind(it.rep);
+  if (k === 'on') return `ends ${inText(dateLabel(it.rep.end.on, T))}`;
+  if (k === 'after') { const n = it.rep.end.after, d = Math.min(n, doneSince(it, it.rep.end.since)); return `ends after ${n} time${n > 1 ? 's' : ''}${d ? ` (${d} done)` : ''}`; }
+  return '';
+}
 function repLabel(rep) {
   if (!rep) return '';
   if (!knownUnit(rep.unit)) return '';
@@ -791,7 +814,7 @@ function renderHome() {
   $('#addBtn').hidden = !adds; $('#addBtn').setAttribute('aria-label', l ? 'Add a title' : 'Add a task');
   // A tab root shows the app icon before its name; a list screen its colour dot.
   $('#appTitle').innerHTML = l ? `${dot(l)}${esc(l.name)}` : `<img class="appicon" src="icon.svg" alt="">${esc(TAB_LABEL[tab])}`;
-  if (!l) { built = null; view.innerHTML = tab === 'todo' ? `${syncWarning()}${todoSummaryHtml()}<div id="listBody">${todoTabHtml()}</div>` : listsTabHtml(tab); return; }
+  if (!l) { built = null; view.innerHTML = tab === 'todo' ? `${syncWarning()}<div id="listBody">${todoTabHtml()}</div>` : listsTabHtml(tab); return; }
   // The bar under the summary is built once per list, so a checklist's typed text, focus and the open
   // keyboard survive every render.
   if (built !== l.id || !$('#listBody')) {
@@ -815,16 +838,6 @@ function refreshMedia(l) {
   const c = mediaCounts(l.id), show = showOf(l.id);
   const w = typeOfList(l.id).words;
   $$('#mfilter [data-s]').forEach(b => { b.textContent = `${w[b.dataset.s]} ${c[b.dataset.s]}`; b.setAttribute('aria-selected', b.dataset.s === show); });
-}
-// "2 overdue · 1 today" with the overdue part in red, parts with zero left out; '' when both are zero.
-const dueText = c => [c.over ? `<span class="over">${c.over} overdue</span>` : '', c.today ? `${c.today} today` : ''].filter(Boolean).join(' · ');
-// The To-do tab's summary: one line ("3 overdue · 2 today · 1 upcoming", or All clear), what was done today
-// on the right, and a bar of done today against done and due; none while the tab is empty.
-function todoSummaryHtml() {
-  const its = todoTabItems(); if (!its.length) return '';
-  const s = todoSummary(its, todayStr()), due = s.over + s.today, total = s.doneToday + due;
-  const line = [dueText(s), s.up ? `${s.up} upcoming` : ''].filter(Boolean).join(' · ') || 'All clear';
-  return `<div class="card sum compact" id="todoSum"><span class="nm">${line}</span><span class="rval">${s.doneToday ? `${s.doneToday} done today` : ''}</span>${total ? bar(pct(s.doneToday, total)) : ''}</div>`;
 }
 // The Checklists and Watch & read tabs: a card per list of the tab's kind (no summary card since 2.3).
 function listsTabHtml(kind) {
@@ -1389,7 +1402,8 @@ function tick(id) {
 // Completing a to-do: a one-off goes to Done; a repeating task moves `due` on, logs the completion and
 // stores `last`, so it waits ticked in Completed until its next date (`waiting`). Undo of a repeat, and a
 // tap on it in Completed, restore `due` and remove only its own log entry, so an entry another device added
-// meanwhile survives. In Done a tap reopens a one-off.
+// meanwhile survives. In Done a tap reopens a one-off. The last time of a repeat with an end (lastTime) is
+// completed like a one-off: done, with its log entry.
 function uncomplete(id) {
   const it = S.items[id], {ts, from} = it.last, log = [...(it.log || [])], k = log.lastIndexOf(ts);
   if (k >= 0) log.splice(k, 1);
@@ -1404,6 +1418,15 @@ function complete(id) {
     const T = todayStr(), next = nextDue(it.rep, it.due || T, T);
     if (!next) { toast(NEWER); return; }
     const prev = it.due || '', ts = Date.now();
+    if (lastTime(it, next)) {   // the repeat ends: done for good, logged; Undo or a tap in Completed reopens it
+      edit('items', id, {done: ts, log: [...(it.log || []), ts]});
+      toast(`Done: ${it.title}, the last time`, 'Undo', () => {
+        if (!live() || S.items[id].done !== ts) return;
+        const log = [...(S.items[id].log || [])], k = log.lastIndexOf(ts); if (k >= 0) log.splice(k, 1);
+        edit('items', id, {done: null, log});
+      });
+      return;
+    }
     edit('items', id, {due: next, log: [...(it.log || []), ts], last: {ts, from: prev, next}});
     toast(`${it.title}: next ${inText(dateLabel(next, T))}`, 'Undo', () => {
       if (!live() || !S.items[id].last || S.items[id].last.ts !== ts) return;
@@ -1513,7 +1536,7 @@ let itemId = null;
 // repLocked: the stored repeat has a unit this build doesn't know, so it is shown, not edited, and saved as
 // it is. repTouched: a repeat control was used; until then Save keeps the stored rule as it is.
 // daysTouched: a weekday was tapped (or the rule has its own days); until then the weekday follows the date.
-let repLocked = false, repTouched = false, daysTouched = false;
+let repLocked = false, repTouched = false, daysTouched = false, sheetIt = null;
 $('#wkdays').innerHTML = DOW.map((d, k) => `<button type="button" class="mini" data-wd="${k + 1}" aria-label="${DOW_LONG[k]}" aria-pressed="false">${d[0]}</button>`).join('');
 // + on the To-do tab (a task) or on a watch and read list (a title): the item sheet, empty, with Add and Add
 // another; the title has the focus, so the keyboard is up. A new title gets the open tab's status and the
@@ -1554,6 +1577,10 @@ function fillItem(it, kind, adding) {
     $('#repEvery').value = rep && !repLocked ? repEvery(rep) : 1;
     setDays(daysTouched ? rep.days : [isoDow(it.due || T)]);
     setFrom(rep && rep.from === 'done' ? 'done' : 'due');
+    sheetIt = it;
+    const ek = endKind(rep); setEnd(ek);
+    $('#repOn').value = ek === 'on' ? rep.end.on : addMonths(it.due || T, 1);
+    $('#repAfter').value = ek === 'after' ? rep.end.after : 30;
     const log = it.log || [];
     if (log.length) { const l = dateLabel(localDay(Math.max(...log)), T); $('#itLog').textContent = `Done ${log.length} time${log.length > 1 ? 's' : ''}, last ${inText(l) !== l ? inText(l) : `on ${l}`}`; }
     $('#itLog').hidden = !log.length;
@@ -1562,6 +1589,8 @@ function fillItem(it, kind, adding) {
 }
 const repUnitSel = () => ($('#repChips input:checked') || {}).value || '';
 const repFromSel = () => $('#repFrom [aria-selected="true"]').dataset.f;
+function setEnd(e) { $$('#repEnd [data-e]').forEach(b => b.setAttribute('aria-selected', b.dataset.e === e)); }
+const repEndSel = () => $('#repEnd [aria-selected="true"]').dataset.e;
 function setFrom(f) { $$('#repFrom [data-f]').forEach(b => b.setAttribute('aria-selected', b.dataset.f === f)); }
 function setDays(days) { $$('#wkdays [data-wd]').forEach(b => b.setAttribute('aria-pressed', days.includes(+b.dataset.wd))); }
 // The repeat the sheet's controls describe (null for Never), on top of `old` so fields a newer build wrote
@@ -1569,7 +1598,14 @@ function setDays(days) { $$('#wkdays [data-wd]').forEach(b => b.setAttribute('ar
 function sheetRep(old) {
   const unit = repUnitSel(); if (!unit) return null;
   const rep = {...old, every: Number($('#repEvery').value), unit, from: repFromSel()};
-  delete rep.days; delete rep.day;
+  delete rep.days; delete rep.day; delete rep.end;
+  // Ends: an unchanged "after" keeps its `since`, so the count goes on; a new one counts from now.
+  const e = repEndSel();
+  if (e === 'on') rep.end = {on: $('#repOn').value};
+  else if (e === 'after') {
+    const n = Number($('#repAfter').value), keep = old && endKind(old) === 'after' && old.end.after === n;
+    rep.end = {after: n, since: keep ? old.end.since : Date.now()};
+  }
   if (unit === 'w' && rep.from === 'due') {
     rep.days = $$('#wkdays [aria-pressed="true"]').map(b => +b.dataset.wd).sort((a, b) => a - b);
     if (!rep.days.length) rep.days = [isoDow($('#itDue').value || todayStr())];
@@ -1577,16 +1613,21 @@ function sheetRep(old) {
   return rep;
 }
 function repUi() {
-  const rep = repLocked ? null : sheetRep();
+  const rep = repLocked ? null : sheetRep((sheetIt && sheetIt.rep) || null);
   $('#repMore').hidden = !rep;
   if (!rep) return;
   $('#repUnit').textContent = UNITS[rep.unit][1];
   $('#wkdays').hidden = !(rep.unit === 'w' && rep.from === 'due');
-  $('#repHint').textContent = okEvery(rep.every) ? `${repLabel(rep)}${rep.from === 'due' ? ', counted from the due date' : ''}` : '';
+  const e = repEndSel();
+  $('#repOnRow').hidden = e !== 'on'; $('#repAfterRow').hidden = e !== 'after';
+  const end = rep.end && (rep.end.on || okAfter(rep.end.after)) ? endLabel({...sheetIt, rep}, todayStr()) : '';
+  $('#repHint').textContent = okEvery(rep.every) ? `${repLabel(rep)}${rep.from === 'due' ? ', counted from the due date' : ''}${end ? `, ${end}` : ''}` : '';
 }
 const touched = fn => e => { repTouched = true; fn(e); };
 $('#repChips').addEventListener('change', touched(repUi));
 $('#repEvery').addEventListener('input', touched(repUi));
+$('#repEnd').addEventListener('click', touched(e => { const b = e.target.closest('[data-e]'); if (b) { setEnd(b.dataset.e); repUi(); } }));
+['input', 'change'].forEach(t => { $('#repOn').addEventListener(t, touched(repUi)); $('#repAfter').addEventListener(t, touched(repUi)); });
 $('#repFrom').addEventListener('click', touched(e => { const b = e.target.closest('[data-f]'); if (b) { setFrom(b.dataset.f); repUi(); } }));
 $('#wkdays').addEventListener('click', touched(e => {
   const b = e.target.closest('[data-wd]'); if (!b) return;
@@ -1613,6 +1654,8 @@ function todoFields(it) {
   if (rep && rep !== old) {
     if (!okEvery(rep.every)) { $('#repErr').textContent = `Repeat every 1 to ${MAX_EVERY}.`; return null; }
     if (!due) due = firstOn(rep, T);
+    if (rep.end && 'on' in rep.end && !(rep.end.on && rep.end.on >= due)) { $('#repErr').textContent = 'End on the date or later.'; return null; }
+    if (rep.end && 'after' in rep.end && !okAfter(rep.end.after)) { $('#repErr').textContent = `End after 1 to ${MAX_AFTER} times.`; return null; }
     if (rep.days && !rep.days.includes(isoDow(due))) { let x = dnum(due); while (!rep.days.includes(dowOf(x))) x++; due = dstr(x); }
     if (rep.from === 'due' && (rep.unit === 'm' || rep.unit === 'y')) {
       const keep = old && old.day && old.unit === rep.unit && old.from !== 'done' && (it.due || '') === due;
@@ -1692,8 +1735,8 @@ function addFromSheet(another) {
   $('#itTitle').focus();
   return true;
 }
-// Writes only when a field changed. Saving a repeat on a completed task reopens it: a repeating task never
-// sits in Done.
+// Writes only when a field changed. Saving a changed repeat on a completed task reopens it (a repeat that
+// ended sits in Done; a new end or rule starts it again).
 function saveItem() {
   if (!$('#itemDlg').open) return;
   if (newKind) { addFromSheet(false); return; }
@@ -1703,7 +1746,7 @@ function saveItem() {
   if (todo) {
     const t = todoFields(it); if (!t) return;
     f = {...f, ...t};
-    if (t.rep && !isOpen(it)) f.done = null;
+    if (t.rep && !isOpen(it) && canon(t.rep) !== canon(it.rep || null)) f.done = null;
     if (it.last && (t.due !== (it.due || '') || canon(t.rep) !== canon(it.rep || null))) f.last = null;
   } else if (isCheck(it)) {
     const {due, time} = todoFields(it); f = {...f, due, time};
