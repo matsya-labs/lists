@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Matsya Labs PWA template (template-v2, from Lists 0.2.0). A new app changes the [app] sections and, outside
-     this file: title and description below, manifest.webmanifest, the VERSION prefix in sw.js, APP in
-     publish.sh, PORT in tests/run.py, COLOR and GLYPH in tools/icons.py, and its own sync folder. -->
+<!-- Matsya Labs PWA template (template-v2, from Lists 0.2.0; shell of the UI guideline since Lists 3.0). A new app
+     changes the [app] sections and, outside this file: title and description below, manifest.webmanifest, the
+     VERSION prefix in sw.js, APP in publish.sh, PORT in tests/run.py, COLOR and GLYPH in tools/icons.py, and its
+     own sync folder. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)">
-<meta name="description" content="To-dos, checklists and a watch and read list. Offline, private, syncs through your own cloud folder.">
+<meta name="description" content="To-dos and checklists. Offline, private, syncs through your own cloud folder.">
 <link rel="stylesheet" href="matsya.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -20,282 +21,331 @@
 :root{
   /* Colours come from matsya.css (Matsya Labs theme, brand repo); no literal colours here.
      matsya.css also switches light/dark by OS setting or data-theme. */
-  --page:var(--ml-gray-50);--surface:var(--ml-surface);--ink:var(--ml-text);--ink2:var(--ml-text-muted);--line:var(--ml-gray-200);
+  --page:var(--ml-gray-50);--surface:var(--ml-surface);--ink:var(--ml-text);--ink2:var(--ml-text-muted);--ink3:var(--ml-text-subtle);--line:var(--ml-gray-200);
   --ring:var(--ml-gray-200);--track:var(--ml-gray-100);--accent:var(--ml-accent);--accent-ink:var(--ml-gray-0);--wash:var(--ml-highlight-bg);
-  --danger:var(--ml-danger);--warnbg:var(--ml-warn-soft);--warnink:var(--ml-warn);
-  --shadow:0 1px 2px var(--ml-shadow);--segsel:var(--ml-surface);
+  --danger:var(--ml-danger);--ok:var(--ml-success);--inv:var(--ml-info);--warnbg:var(--ml-warn-soft);--warnink:var(--ml-warn);--warnsolid:var(--ml-warn-solid);
+  --c0:var(--ml-gray-400);--segsel:var(--ml-surface);--soft:var(--ml-bg-hover);
 }
 @media (prefers-color-scheme: dark){
   :root:where(:not([data-theme="light"])){
     --page:var(--ml-bg);--line:var(--ml-gray-700);--ring:var(--ml-gray-700);--track:var(--ml-gray-800);
-    --accent-ink:var(--ml-violet-950);--segsel:var(--ml-gray-700);
+    --accent-ink:var(--ml-violet-950);--segsel:var(--ml-gray-700);--c0:var(--ml-gray-500);
   }
 }
 :root[data-theme="dark"]{
   --page:var(--ml-bg);--line:var(--ml-gray-700);--ring:var(--ml-gray-700);--track:var(--ml-gray-800);
-  --accent-ink:var(--ml-violet-950);--segsel:var(--ml-gray-700);
+  --accent-ink:var(--ml-violet-950);--segsel:var(--ml-gray-700);--c0:var(--ml-gray-500);
 }
-/* ===== [template] base and components ===== */
+/* ===== [template] base and components (UI guideline: radius 12 inputs and tiles, 14 toast, 16 banners, 18 Add,
+   20 cards, 24 dialogs, 28 sheet tops, full buttons and chips; e1 cards, e2 bars and Add, e3 sheets; 120/200/320 ms) ===== */
 *{box-sizing:border-box}
-:root{--maxw:720px}
+:root{--maxw:720px;--gut:16px;--bar:56px;--tab:68px;--e1:0 1px 2px var(--ml-shadow);--e2:0 6px 18px -4px var(--ml-shadow);--e3:0 -10px 30px -10px var(--ml-shadow);--t1:.12s;--t2:.2s;--t3:.32s}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--page);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.wrap{max-width:var(--maxw);margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
-header.top{position:sticky;top:0;z-index:5;background:var(--page);padding:calc(8px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line)}
-.top-inner{max-width:calc(var(--maxw) - 32px);margin:0 auto}
-.titlebar{display:flex;align-items:center;gap:8px;min-height:44px}
-.titlebar h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.iconbtn{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink)}
-.iconbtn:hover{background:var(--wash)}
-.iconbtn svg{width:22px;height:22px}
-.badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;line-height:18px;text-align:center}
-.seg{display:inline-flex;background:var(--track);border-radius:11px;padding:3px;gap:2px}
-.seg button{border:0;background:transparent;border-radius:8px;padding:7px 14px;font-weight:600;color:var(--ink2);min-height:36px}
-.seg button[aria-selected="true"]{background:var(--segsel);color:var(--ink);box-shadow:var(--shadow)}
-.card{background:var(--surface);border:1px solid var(--ring);border-radius:16px;padding:16px;margin:10px 0}
-.card h3{margin:0 0 10px;font-size:13px;font-weight:650;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
-.warn{display:flex;align-items:center;gap:10px;background:var(--warnbg);color:var(--warnink);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px}
-.warn button{margin-left:auto;border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline}
-.empty{text-align:center;color:var(--ink2);padding:28px 12px}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic.s{width:18px;height:18px}
+/* the Matsya mark (brand file), coloured by the theme through a mask: only on the lock screen, in About and at the Settings foot */
+.mark{display:inline-block;flex:none;width:24px;height:24px;background:var(--accent);-webkit-mask:url(matsya-mark.svg) center/contain no-repeat;mask:url(matsya-mark.svg) center/contain no-repeat}
+/* shell: app bar, bottom bar, Add button */
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--gut) calc(40px + env(safe-area-inset-bottom))}
+body[data-tab] .wrap{padding-bottom:calc(var(--tab) + 104px + env(safe-area-inset-bottom))}
+header.top{position:sticky;top:0;z-index:5;background:var(--page);padding-top:env(safe-area-inset-top)}
+.appbar{max-width:var(--maxw);margin:0 auto;height:var(--bar);display:flex;align-items:center;gap:8px;padding:0 6px 0 var(--gut)}
+.appbar.pg{padding-left:6px;gap:6px}
+.appbar .logo{width:28px;height:28px;border-radius:8px;flex:none}
+.appbar h1{flex:1;margin:0;font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:999px;background:transparent;color:var(--ink);transition:background var(--t1)}
+.iconbtn:hover{background:var(--soft)}
+.badge{position:absolute;top:3px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--warnsolid);color:var(--ml-on-warn);font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.cdot{position:absolute;top:9px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--page)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);box-shadow:var(--e2);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar .row{max-width:var(--maxw);margin:0 auto;display:flex;height:var(--tab)}
+.tabbar button{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.tabbar button>span{position:relative;width:60px;height:30px;border-radius:999px;display:grid;place-items:center;transition:background var(--t2)}
+.tabbar button[aria-current="page"]{color:var(--ink)}
+.tabbar button[aria-current="page"]>span{background:var(--wash);color:var(--accent)}
+.tabbar .badge{top:-4px;right:6px}
+.fab{position:fixed;right:max(var(--gut),calc(50vw - var(--maxw) / 2 + var(--gut)));bottom:calc(var(--tab) + 14px + env(safe-area-inset-bottom));height:56px;padding:0 22px 0 18px;border:0;border-radius:18px;background:var(--accent);color:var(--accent-ink);box-shadow:var(--e2);display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;z-index:6;transition:padding var(--t2)}
+.fab .ic{width:24px;height:24px;stroke-width:2.4}
+.fab.small{padding:0 16px}.fab.small .lbl{display:none}
+/* page parts */
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:20px;padding:16px;margin:12px 0;box-shadow:var(--e1)}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;margin:18px 4px 8px}
+.wrap>.sechead:first-child,.wrap>div:first-child>.sechead:first-child{margin-top:6px}
+.section{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.qbtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:13.5px;font-weight:650;color:var(--accent);transition:background var(--t1)}
+.qbtn:hover{background:var(--soft)}
+.empty{text-align:center;color:var(--ink2);padding:56px 24px 12px}
 .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;font-weight:600;min-height:44px}
-.btn:hover{background:var(--wash)}
+.empty .disc{--lc:var(--accent);width:56px;height:56px;margin:0 auto 14px}
+.empty .btn{margin-top:16px}
+.hint{font-size:12.5px;color:var(--ink2);margin-top:6px;line-height:1.45}
+.err{color:var(--danger);font-size:13px;margin-top:6px}
+.err:empty{display:none}
+.over{color:var(--danger)}
+.hint.flush{margin-top:0}.byline.start{justify-content:flex-start;margin-top:2px}.card.gap{margin-top:16px}.card.near{margin-top:8px}.ask{margin:4px 2px 0}
+.result{background:var(--wash);border-radius:14px;padding:10px 12px;margin:12px 0;font-size:14px}
+/* buttons and controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 18px;font-weight:650;min-height:44px;transition:background var(--t1)}
+.btn:hover{background:var(--soft)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.primary:hover{filter:brightness(1.07)}
 .btn.danger{color:var(--danger)}
-.btn.block{width:100%}
+.btn.danger.strong{background:var(--ml-danger-solid);border-color:var(--ml-danger-solid);color:var(--ml-on-danger)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.icon{width:44px;padding:0;border-color:transparent;background:transparent}
+.btn.block{width:100%;min-height:48px}
 .btn:disabled{opacity:.5;cursor:default}
-.tools{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
-.fab{position:fixed;right:max(18px,calc(50vw - var(--maxw) / 2 - 80px));bottom:calc(18px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:18px;border:0;background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 20px var(--ml-shadow);display:grid;place-items:center;z-index:6}
-.fab svg{width:28px;height:28px}
-/* dialogs */
-dialog{border:0;padding:0;background:var(--surface);color:var(--ink);border-radius:18px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 10px 40px var(--ml-shadow)}
-dialog::backdrop{background:var(--ml-backdrop)}
-@media (max-width:600px){
-  dialog.sheet{margin:auto 0 0;width:100vw;max-width:100vw;border-radius:20px 20px 0 0;max-height:94dvh}
-}
-.dlg{display:flex;flex-direction:column;max-height:inherit}
-.dlghead{display:flex;align-items:center;gap:8px;padding:12px 12px 4px 18px}
-.dlghead h2{flex:1;margin:0;font-size:18px}
-.dlgbody{padding:6px 18px 12px;overflow:auto}
-.dlgfoot{display:flex;gap:8px;padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);flex-wrap:wrap}
-.dlgfoot .spacer{flex:1}
-.field{margin:12px 0}
-.field>label,.flabel{display:block;font-size:13px;color:var(--ink2);font-weight:600;margin-bottom:6px}
-.inp{width:100%;min-height:46px;border:1px solid var(--line);background:var(--page);border-radius:12px;padding:10px 12px;outline:none}
-.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--wash)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
+.btn .ic{width:18px;height:18px}
+.btn.icon .ic{width:22px;height:22px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tools.col{flex-direction:column}
+.tools .spacer,.dlgfoot .spacer{flex:1}
+.mini{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:0 13px;font-size:13.5px;font-weight:600;min-height:36px;transition:background var(--t1)}
+.mini:hover{background:var(--soft)}
+.mini[aria-pressed="true"]{border-color:var(--accent);background:var(--wash);box-shadow:inset 0 0 0 1px var(--accent)}
+.seg{display:inline-flex;background:var(--track);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:6px 14px;font-weight:600;color:var(--ink2);min-height:36px;white-space:nowrap}
+.seg button[aria-selected="true"]{background:var(--segsel);color:var(--ink);box-shadow:var(--e1)}
+.seg.sm button{min-height:30px;padding:4px 11px;font-size:13px}
+.seg.full{display:flex}.seg.full button{flex:1}
+.switch{position:relative;width:52px;height:32px;flex:none;border:0;border-radius:999px;background:var(--ml-border-strong);transition:background var(--t2);padding:0}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--ml-gray-0);transition:transform var(--t2)}
+.switch[aria-checked="true"]{background:var(--accent)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
 .chips input{position:absolute;opacity:0;pointer-events:none}
-.chips label{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:550;cursor:pointer;min-height:38px;background:var(--surface)}
+.chips label{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:0 13px;font-size:14px;font-weight:600;cursor:pointer;min-height:38px;background:var(--surface)}
 .chips input:checked+label{border-color:var(--accent);background:var(--wash);box-shadow:inset 0 0 0 1px var(--accent)}
 .chips input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+.qrow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;font-size:14px;margin:12px 0}
+.banner>.ic{margin-top:1px}
+.banner>div,.banner>span{flex:1;min-width:0}
+.banner small{display:block;font-weight:400;color:var(--ink2);margin-top:1px}
+.banner button{border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;padding:0 0 0 4px;flex:none;align-self:center}
+.banner.info{background:var(--ml-info-soft)}.banner.info>.ic{color:var(--inv)}
+.banner.warn{background:var(--warnbg)}.banner.warn>.ic{color:var(--warnink)}
+.banner.danger{background:var(--ml-danger-soft)}.banner.danger>.ic{color:var(--danger)}
+/* dialogs: sheets from the bottom on phones, pages over the whole screen */
+dialog{border:0;padding:0;background:var(--surface);color:var(--ink);border-radius:24px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:var(--e3)}
+dialog::backdrop{background:var(--ml-backdrop)}
+@media (max-width:600px){
+  dialog.sheet{margin:auto 0 0;width:100vw;max-width:100vw;border-radius:28px 28px 0 0;max-height:94dvh}
+  dialog.sheet>.dlg::before{content:"";display:block;flex:none;width:36px;height:4px;border-radius:2px;background:var(--ml-border-strong);margin:8px auto 0}
+  dialog.sheet[open]{animation:sheetin var(--t3) ease}
+}
+dialog.page{margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;background:var(--page);box-shadow:none}
+dialog.page[open]{animation:pagein var(--t2) ease}
+dialog.page>.dlg{height:100%}
+dialog.page .dlghead{max-width:var(--maxw);width:100%;margin:0 auto;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0 6px}
+dialog.page .dlghead h2{font-size:20px}
+dialog.page .dlgbody{max-width:var(--maxw);width:100%;margin:0 auto;padding:4px var(--gut) calc(32px + env(safe-area-inset-bottom));flex:1}
+@keyframes sheetin{from{transform:translateY(40px);opacity:.6}}
+@keyframes pagein{from{transform:translateX(28px);opacity:0}}
+.dlg{display:flex;flex-direction:column;max-height:inherit}
+.dlghead{display:flex;align-items:center;gap:6px;padding:10px 10px 4px 20px}
+.dlghead h2{flex:1;margin:0;font-size:19px;line-height:24px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlgbody{padding:6px 18px 12px;overflow:auto}
+.dlgfoot{display:flex;gap:8px;align-items:center;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);flex-wrap:wrap}
+.field{margin:14px 0}
+.field>label,.flabel{display:block;font-size:13px;color:var(--ink2);font-weight:650;margin-bottom:7px}
+.opt{font-weight:400}
+.inp{width:100%;min-height:48px;border:1px solid var(--ml-border-strong);background:var(--surface);border-radius:12px;padding:10px 14px;outline:none;font-size:16px}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .row2{display:flex;gap:8px;align-items:center}
-.row2 .inp{flex:1}
-.mini{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;min-height:38px}
-.mini[aria-pressed="true"]{border-color:var(--accent);background:var(--wash)}
-.hint{font-size:12px;color:var(--ink2);margin-top:6px}
-.err{color:var(--danger);font-size:13px;margin-top:6px;min-height:0}
-.section{margin:18px 0 8px;font-size:13px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}
+.row2 .inp{flex:1;min-width:0}
+details.more{border:1px solid var(--ring);border-radius:16px;margin:16px 0 4px;background:var(--surface)}
+details.more>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;cursor:pointer}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary b{display:block;font-weight:650}
+details.more>summary span{display:block;font-size:13px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.more>summary>div{flex:1;min-width:0}
+details.more>summary>.ic{color:var(--ink2);transition:transform var(--t2)}
+details.more[open]>summary>.ic{transform:rotate(180deg)}
+details.more>.morebody{padding:0 14px 6px}
+details.more>.morebody>.field:first-child{margin-top:0}
+/* rows: settings, menus, About */
+.rows.card,.card.rows{padding:0;overflow:hidden}
+.r{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;border:0;background:transparent;text-align:left;color:inherit;font:inherit;transition:background var(--t1)}
+button.r:hover{background:var(--soft)}
+.r+.r{border-top:1px solid var(--line)}
+.r .t{flex:1;min-width:0}
+.r .t>b{display:block;font-weight:600}
+.r .t>span{display:block;font-size:13px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis}
+.r .seg{margin-top:6px}
+.chev{color:var(--ink2);flex:none}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--wash);color:var(--accent)}
+.ico.danger{background:var(--ml-danger-soft);color:var(--danger)}
+.disc{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--lc,var(--c0));background:color-mix(in srgb,var(--lc,var(--c0)) 15%,transparent)}
+.disc .ic{width:20px;height:20px}
+.disc.sm{width:32px;height:32px}.disc.sm .ic{width:18px;height:18px}
+.disc.big{width:52px;height:52px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;font-size:14px}
 .kv span:first-child{color:var(--ink2)}
-.result{background:var(--wash);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px}
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--surface);border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:.18s;z-index:50;max-width:calc(100vw - 24px);font-size:14px}
+.kv span:last-child{text-align:right;min-width:0;overflow-wrap:anywhere}
+.kv+.kv{border-top:1px solid var(--line)}
+.state{display:flex;gap:14px;align-items:center}
+.state b{display:block;font-size:17px}
+.state .sub{font-size:13.5px;color:var(--ink2)}
+.mgroup{border:1px solid var(--ring);border-radius:20px;overflow:hidden;margin:0 0 12px;background:var(--page)}
+.mitem{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 16px;border:0;background:transparent;text-align:left;font-size:16px;transition:background var(--t1)}
+.mitem:hover{background:var(--soft)}
+.mitem+.mitem{border-top:1px solid var(--line)}
+.mitem .ic{color:var(--ink2)}
+.mitem.danger,.mitem.danger .ic{color:var(--danger)}
+.mitem:disabled{color:var(--ink3);cursor:default}.mitem:disabled .ic{color:var(--ink3)}
+.about{display:flex;gap:12px;align-items:center;padding:14px}
+.about img{width:44px;height:44px;border-radius:12px}
+.about b{font-size:16px}
+.ledger{padding:12px 14px;border-top:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--ink2)}
+.ledger b{display:flex;align-items:center;gap:6px;color:var(--ok);font-size:13.5px;margin-bottom:2px}
+.ledger+.kv{border-top:1px solid var(--line)}
+.byline{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;color:var(--ink2)}
+.byline .mark{width:18px;height:18px}
+.foot{display:flex;flex-direction:column;align-items:center;gap:2px;margin:28px 0 8px;font-size:13px;font-weight:650;color:var(--ink2)}
+.foot .mark{width:34px;height:34px;margin-bottom:4px}
+.foot span{font-weight:400;font-size:12px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--surface);border-radius:14px;padding:11px 14px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:var(--t2);z-index:50;width:max-content;max-width:min(calc(100vw - 32px),520px);font-size:14px;box-shadow:var(--e2)}
+body[data-tab]>.toast{bottom:calc(var(--tab) + 84px + env(safe-area-inset-bottom))}
+dialog .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;padding:4px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){dialog[open]{animation:none!important}*,*::before,*::after{transition:none!important}}
 @media (min-width:960px){:root{--maxw:900px}}
+@media (forced-colors:active){.mark,.pbar i,.bar>span{forced-color-adjust:none}}
 /* ===== [app] styles ===== */
-:root{--tabh:64px}
-.rows{list-style:none;margin:10px 0;padding:0;background:var(--surface);border:1px solid var(--ring);border-radius:16px}
-.rows>li,.cards>li{position:relative;display:flex;align-items:stretch;min-height:52px;background:var(--surface);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rows{list-style:none;margin:0 0 12px;padding:0;background:var(--surface);border:1px solid var(--ring);border-radius:20px;box-shadow:var(--e1)}
+.rows>li{position:relative;display:flex;align-items:stretch;min-height:60px;background:var(--surface);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rows>li+li{border-top:1px solid var(--line)}
-.rows>li:first-child{border-radius:16px 16px 0 0}
-.rows>li:last-child{border-radius:0 0 16px 16px}
-.rows>li:only-child{border-radius:16px}
-.rows>li.shift,.cards>li.shift{transition:transform .12s}
-.rows>li.dragging,.cards>li.dragging{z-index:3;border-radius:12px;box-shadow:0 6px 20px var(--ml-shadow)}
-.rmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:transparent;text-align:left;padding:10px 4px 10px 14px;min-height:52px;border-radius:inherit}
+.rows>li:first-child{border-radius:20px 20px 0 0}
+.rows>li:last-child{border-radius:0 0 20px 20px}
+.rows>li:only-child{border-radius:20px}
+.rows>li.shift{transition:transform var(--t1)}
+.rows>li.dragging{z-index:3;border-radius:14px;box-shadow:var(--e2)}
+.rmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:transparent;text-align:left;padding:10px 4px 10px 14px;min-height:60px;border-radius:inherit}
 .rtext{flex:1;min-width:0}
-.rtext b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rtext b{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rtext small{display:block;color:var(--ink2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rval{flex:none;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink);padding-right:10px}
-.rstars{color:var(--accent);letter-spacing:1px}
-.grip{flex:none;width:44px;border:0;background:transparent;color:var(--ink2);display:grid;place-items:center;touch-action:none;cursor:grab}
+.rval{flex:none;font-weight:650;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink);padding-right:10px}
+.grip{flex:none;width:44px;border:0;background:transparent;color:var(--ink3);display:grid;place-items:center;touch-action:none;cursor:grab}
 .grip svg{width:20px;height:20px}
 .tickbtn{flex:none;width:52px;border:0;background:transparent;display:grid;place-items:center;padding:0 0 0 4px;border-radius:inherit}
 .it .rmain{padding-left:2px}
 .tick{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
 .tick.box{border-radius:7px}
 .tick svg{width:16px;height:16px;visibility:hidden}
-.it.done .tick,.it.mdone .tick{background:var(--accent)}
-.it.done .tick svg,.it.mdone .tick svg{visibility:visible}
+.it.done .tick{background:var(--accent)}
+.it.done .tick svg{visibility:visible}
 .it.done .rtext b{color:var(--ink2);text-decoration:line-through;font-weight:450}
 .trow .rtext b{font-weight:400}
 .trow .rtext small .dl,.trow .rtext small .rp{white-space:nowrap}
 .trow .rtext small .dl.over{color:var(--danger);font-weight:600}
 .trow .rtext small svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
-.starbtn{flex:none;width:48px;border:0;background:transparent;color:var(--ink2);display:grid;place-items:center;border-radius:inherit}
+.starbtn{flex:none;width:48px;border:0;background:transparent;color:var(--ink3);display:grid;place-items:center;border-radius:inherit}
 .starbtn svg{width:22px;height:22px;fill:none}
-.starbtn[aria-pressed="true"]{color:var(--accent)}
+.starbtn[aria-pressed="true"]{color:var(--warnsolid)}
 .starbtn[aria-pressed="true"] svg{fill:currentColor}
-.addbar{position:sticky;top:var(--hdrh,61px);z-index:4;background:var(--page);margin:0 -16px;padding:10px 16px 6px}
-.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:84px;overflow:hidden}
-.sugg .mini{min-height:38px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sechead{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
-.sechead .mini{margin:0 0 4px}
-.gothead{display:flex;align-items:center;gap:8px;margin:18px 0 0}
-.gotbtn{flex:1;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:8px 0;min-height:44px;font-size:13px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;text-align:left}
-.gotbtn svg{width:18px;height:18px;transition:transform .15s}
+.addbar{position:sticky;top:var(--hdrh,56px);z-index:4;background:var(--page);margin:0 calc(var(--gut) * -1);padding:12px var(--gut) 8px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:78px;overflow:hidden}
+.sugg .mini{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sugg .mini span{color:var(--ink2)}
+.gothead{display:flex;align-items:center;gap:8px;margin:18px 4px 8px}
+.gotbtn{flex:1;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:8px 0;min-height:44px;font-size:12.5px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;text-align:left}
+.gotbtn svg{width:18px;height:18px;transition:transform var(--t2)}
 .gotbtn[aria-expanded="true"] svg{transform:rotate(90deg)}
-.empty .btn{margin-top:12px}
-.stack{display:flex;flex-direction:column;gap:8px;margin:6px 0 8px}
-.stack .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
-.btn.danger.strong{border-color:var(--danger)}
-.tools .spacer{flex:1}
-.ichip{display:inline-grid;place-items:center;min-width:44px}
-.ichip svg{width:18px;height:18px}
-.dhint{margin:6px 2px 0}
-.over{color:var(--danger)}
-.sheetchips{margin:0 0 8px}
 .repevery{gap:10px;margin-top:10px}
 .repevery .inp{width:72px;flex:none}
 .repend{margin-top:10px}
 .wkdays{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 0}
-.wkdays .mini{min-width:40px;padding:7px 0}
-.mfilter{display:flex;margin-top:8px}
-.mfilter button{flex:1;padding:7px 6px}
-.stars{display:flex;gap:4px}
-.stars button{width:44px;height:44px;border:0;background:transparent;display:grid;place-items:center;color:var(--ink2)}
-.stars button svg{width:30px;height:30px;fill:none}
-.stars button.on{color:var(--accent)}
-.stars button.on svg{fill:currentColor}
+.wkdays .mini{min-width:40px;justify-content:center;padding:0}
 /* list colours: a name on the record, a theme category colour on screen */
 [data-color="purple"]{--lc:var(--ml-cat-1)} [data-color="red"]{--lc:var(--ml-cat-2)} [data-color="teal"]{--lc:var(--ml-cat-3)} [data-color="amber"]{--lc:var(--ml-cat-4)}
 [data-color="pink"]{--lc:var(--ml-cat-5)} [data-color="green"]{--lc:var(--ml-cat-6)} [data-color="blue"]{--lc:var(--ml-cat-7)} [data-color="orange"]{--lc:var(--ml-cat-9)}
-.sw{display:inline-block;flex:none;width:12px;height:12px;border-radius:4px;background:var(--lc)}
-#appTitle .sw{margin-right:10px;vertical-align:1px}
-#appTitle .appicon{width:30px;height:30px;border-radius:8px;margin-right:12px;vertical-align:-5px}
-.rtext small .sw{width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
-.swatches{display:flex;flex-wrap:wrap;gap:14px;padding:6px 0 14px}
-.swatch{width:48px;height:48px;border-radius:50%;border:0;background:var(--lc)}
-.swatch[aria-checked="true"]{outline:3px solid var(--ink);outline-offset:3px}
-/* summary cards (from Spends) */
-.sum .label{color:var(--ink2);font-size:13px}
-.sum .big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:2px 0;font-variant-numeric:tabular-nums}
-.sum .sub{color:var(--ink2);font-size:13px}
-.sum .sub b{color:var(--ink);font-weight:600}
-.bar{display:block;height:8px;background:var(--track);border-radius:4px;overflow:hidden;margin:10px 0 8px}
+.sw{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--lc)}
+.swatches{display:grid;grid-template-columns:repeat(4,64px);justify-content:space-around;row-gap:12px;padding:8px 0 14px}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:transparent;padding:4px 0;font-size:11.5px;color:var(--ink2)}
+.swatch .disc{width:48px;height:48px;position:relative}
+.swatch[aria-checked="true"] .disc{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--accent)}
+/* the checklist rows on the Checklists tab, and a checklist page's summary */
+.lrow .rmain{padding:10px 4px 10px 14px}
+.pbar{display:block;height:4px;border-radius:2px;background:var(--track);margin-top:7px;overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:2px;background:var(--lc)}
+.bar{display:block;height:8px;background:var(--track);border-radius:4px;overflow:hidden}
 .bar>span{display:block;height:100%;border-radius:4px;background:var(--lc,var(--accent))}
-.sum.compact{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;padding:12px 14px;margin:12px 0 0}
-.sum.compact .nm{font-weight:600}
-.sum.compact .rval{padding:0}
-.sum.compact .bar{grid-column:1/-1;margin:8px 0 0}
-/* list cards on the Checklists and Watch & read tabs */
-.cards{list-style:none;margin:10px 0;padding:0;display:grid;gap:10px}
-.cards>li{border:1px solid var(--ring);border-radius:16px}
-.lcard .rmain{padding:14px 4px 14px 16px}
-.lcard .l1{display:flex;align-items:center;gap:10px}
-.lcard .l1 b{flex:1;min-width:0;font-size:17px;font-weight:650}
-.lcard .rval{padding:0}
-.lcard small{margin-top:3px}
-.lcard .bar{height:6px;margin:10px 0 0}
-/* bottom bar on the tab roots; the FAB and the toast move above it */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line)}
-.tabbar button{flex:1;min-height:48px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--ink2);font-size:12px;font-weight:600}
-.tabbar .ic{position:relative;width:60px;height:30px;border-radius:15px;display:grid;place-items:center}
-.tabbar svg{width:22px;height:22px}
-.tabbar button[aria-current="page"]{color:var(--ink)}
-.tabbar button[aria-current="page"] .ic{background:var(--wash);color:var(--accent)}
-.tabbar .badge{top:-4px;right:4px}
-body[data-tab] .titlebar h1{font-size:24px}
-body[data-tab] .wrap{padding-bottom:calc(var(--tabh) + 96px + env(safe-area-inset-bottom))}
-body[data-tab] .fab{bottom:calc(var(--tabh) + 16px + env(safe-area-inset-bottom))}
-body[data-tab] .toast{bottom:calc(var(--tabh) + 88px + env(safe-area-inset-bottom))}
+.sum.compact{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;padding:12px 16px;margin:6px 0 0}
+.sum.compact .nm{font-weight:650}
+.sum.compact .rval{padding:0;font-weight:400;color:var(--ink2)}
+.sum.compact .bar{grid-column:1/-1;margin:9px 0 0}
 /* [app] lock screen: covers everything, also an open sheet and the bottom bar (top layer, opened last) */
 dialog.lock{margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;background:var(--page);box-shadow:none}
 dialog.lock::backdrop{background:var(--page)}
-.lockin{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:100%;padding:24px;text-align:center}
-.lockin h2{margin:0 0 8px;font-size:20px}
-.lockin img{border-radius:18px}
-.lockin .btn{min-width:200px}
-.lockin .btn svg{width:20px;height:20px}
+.lockin{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:100%;padding:24px 32px 72px;text-align:center}
+.lockin h2{margin:12px 0 0;font-size:24px}
+.lockin p{margin:0 0 18px;color:var(--ink2)}
+.lockin img{border-radius:22px}
+.lockin .btn{min-width:240px;min-height:52px}
+.lockin .btn .ic{width:20px;height:20px}
+.lockin .byline{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
-<!-- ===== [template] header (the h1 is the app's name; a detail screen shows Back and its own title) ===== -->
-<header class="top">
-  <div class="top-inner">
-    <div class="titlebar">
-      <button class="iconbtn" id="backBtn" aria-label="Back" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-      </button>
-      <h1 id="appTitle">Lists</h1>
-      <!-- [app] header actions -->
-      <button class="iconbtn" id="listMenuBtn" aria-label="List options" hidden>
-        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
-      </button>
-      <!-- [template] header buttons -->
-      <button class="iconbtn" id="syncBtn" aria-label="Sync">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
-        <span class="badge" id="syncBadge" hidden></span>
-      </button>
-      <button class="iconbtn" id="settingsBtn" aria-label="Settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-      </button>
-    </div>
+<!-- ===== [template] app bar: the app's icon and name on a tab; ←, the list's disc and name and ⋮ on a list page ===== -->
+<header class="top" id="top">
+  <div class="appbar" id="appbar">
+    <button class="iconbtn" id="backBtn" aria-label="Back" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <img class="logo" id="appLogo" src="icon.svg" alt="" width="28" height="28">
+    <span id="appDisc" hidden></span>
+    <h1 id="appTitle">Lists</h1>
+    <button class="iconbtn" id="syncBtn" aria-label="Sync"><svg class="ic" viewBox="0 0 24 24" id="syncIc" aria-hidden="true"></svg><span class="cdot" id="syncDot" hidden></span><span class="badge" id="syncBadge" hidden></span></button>
+    <button class="iconbtn" id="listMenuBtn" aria-label="List options" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="18.5" r="1.3"/></svg></button>
   </div>
 </header>
 
 <main class="wrap" id="view" aria-live="polite"></main>
 
+<button class="fab" id="addBtn" aria-label="New task" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">New task</span></button>
+<button class="fab" id="newListBtn" aria-label="New list" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">New list</span></button>
+
 <!-- ===== [app] bottom bar (tab roots only) ===== -->
-<nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
-  <button type="button" data-tab="todo"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span class="badge" id="todoBadge" hidden></span></span>To-do</button>
-  <button type="button" data-tab="check"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10"/><rect x="3.5" y="4" width="4" height="4" rx="1"/><rect x="3.5" y="10" width="4" height="4" rx="1"/><rect x="3.5" y="16" width="4" height="4" rx="1"/></svg></span>Checklists</button>
-  <button type="button" data-tab="media"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span>Watch &amp; read</button>
-</nav>
+<nav class="tabbar" id="tabbar" aria-label="Sections" hidden><div class="row">
+  <button type="button" data-tab="todo"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span class="badge" id="todoBadge" hidden></span></span>To-do</button>
+  <button type="button" data-tab="check"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><rect x="3.5" y="4" width="4" height="4" rx="1"/><rect x="3.5" y="10" width="4" height="4" rx="1"/><rect x="3.5" y="16" width="4" height="4" rx="1"/></svg></span>Checklists</button>
+  <button type="button" data-tab="settings" id="settingsBtn"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Settings</button>
+</div></nav>
 
-<!-- ===== [app] dialogs ===== -->
-<button class="fab" id="newListBtn" aria-label="New list" hidden>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-</button>
-<button class="fab" id="addBtn" aria-label="Add" hidden>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-</button>
-
+<!-- ===== [app] sheets ===== -->
 <dialog id="nameDlg" class="sheet" aria-labelledby="nameTitle">
   <div class="dlg">
-    <div class="dlghead"><h2 id="nameTitle">New list</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dlghead"><h2 id="nameTitle">New list</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dlgbody">
-      <input class="inp" id="nameIn" aria-label="List name" maxlength="80" enterkeyhint="done" autocomplete="off">
-      <div class="err" id="nameErr" role="alert"></div>
-      <div class="field" id="nameTypeField" hidden><span class="flabel">Type</span><div class="seg" id="nameType" role="tablist" aria-label="Type"><button type="button" role="tab" data-t="movie">Movies</button><button type="button" role="tab" data-t="series">Series</button><button type="button" role="tab" data-t="book">Books</button></div></div>
+      <div class="field"><label for="nameIn">Name</label><input class="inp" id="nameIn" maxlength="80" enterkeyhint="done" autocomplete="off"><div class="err" id="nameErr" role="alert"></div></div>
     </div>
-    <div class="dlgfoot"><span class="spacer"></span><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="nameSave">Save</button></div>
+    <div class="dlgfoot"><span class="spacer"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="nameSave">Save</button></div>
   </div>
 </dialog>
 
 <dialog id="menuDlg" class="sheet" aria-labelledby="menuTitle">
   <div class="dlg">
-    <div class="dlghead"><h2 id="menuTitle">List</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dlghead"><h2 id="menuTitle">List</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dlgbody" id="menuBody"></div>
   </div>
 </dialog>
 
 <dialog id="itemDlg" class="sheet" aria-labelledby="itemHead">
   <div class="dlg">
-    <div class="dlghead"><h2 id="itemHead">Item</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dlghead"><h2 id="itemHead">Item</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dlgbody">
       <div class="field"><label for="itTitle" id="itTitleLbl">Name</label><input class="inp" id="itTitle" maxlength="120" enterkeyhint="done" autocomplete="off"><div class="err" id="itErr" role="alert"></div></div>
       <div id="todoFields" hidden>
         <div class="field"><span class="flabel" id="itDueLbl">Date</span>
-          <div class="sugg sheetchips" id="itDchips"><button type="button" class="mini" data-sd="today">Today</button><button type="button" class="mini" data-sd="tomorrow">Tomorrow</button><button type="button" class="mini" data-sd="weekend">Weekend</button></div>
+          <div class="qrow" id="itDchips"><button type="button" class="mini" data-sd="today">Today</button><button type="button" class="mini" data-sd="tomorrow">Tomorrow</button><button type="button" class="mini" data-sd="weekend">Weekend</button></div>
           <div class="row2"><input type="date" class="inp" id="itDue" aria-labelledby="itDueLbl"><button type="button" class="btn" id="itDueClear">No date</button></div>
           <div class="hint" id="itDueHint" hidden>Shows in To-do</div></div>
-        <div class="field"><label for="itTime">Time</label>
+        <div class="field"><label for="itTime">Time <span class="opt">(optional)</span></label>
           <div class="row2"><input type="time" class="inp" id="itTime"><button type="button" class="btn" id="itTimeClear">No time</button></div></div>
         <div class="field" id="repField"><span class="flabel">Repeat</span>
           <div class="chips" id="repChips" role="radiogroup" aria-label="Repeat">
@@ -309,8 +359,8 @@ dialog.lock::backdrop{background:var(--page)}
           <div id="repMore" hidden>
             <div class="row2 repevery"><label for="repEvery">Every</label><input type="number" class="inp" id="repEvery" inputmode="numeric" min="1" max="99" value="1"><span id="repUnit">weeks</span></div>
             <div class="wkdays" id="wkdays" role="group" aria-label="On these days"></div>
-            <div class="field"><span class="flabel">Count from</span><div class="seg" id="repFrom" role="tablist" aria-label="Count from"><button type="button" role="tab" data-f="due">Due date</button><button type="button" role="tab" data-f="done">When done</button></div></div>
-            <div class="field"><span class="flabel">Ends</span><div class="seg" id="repEnd" role="tablist" aria-label="Ends"><button type="button" role="tab" data-e="never">Never</button><button type="button" role="tab" data-e="on">On a date</button><button type="button" role="tab" data-e="after">After</button></div>
+            <div class="field"><span class="flabel">Count from</span><div class="seg full" id="repFrom" role="tablist" aria-label="Count from"><button type="button" role="tab" data-f="due">Due date</button><button type="button" role="tab" data-f="done">When done</button></div></div>
+            <div class="field"><span class="flabel">Ends</span><div class="seg full" id="repEnd" role="tablist" aria-label="Ends"><button type="button" role="tab" data-e="never">Never</button><button type="button" role="tab" data-e="on">On a date</button><button type="button" role="tab" data-e="after">After</button></div>
               <div class="row2 repend" id="repOnRow" hidden><input type="date" class="inp" id="repOn" aria-label="Ends on"></div>
               <div class="row2 repevery" id="repAfterRow" hidden><input type="number" class="inp" id="repAfter" inputmode="numeric" min="1" max="999" aria-label="Ends after this many times"><span>times</span></div></div>
             <div class="hint" id="repHint"></div>
@@ -319,65 +369,70 @@ dialog.lock::backdrop{background:var(--page)}
         </div>
         <div class="hint" id="itLog" hidden></div>
       </div>
-      <div id="mediaFields" hidden>
-        <div class="field" id="itStatusField"><span class="flabel">Status</span><div class="seg" id="itStatus" role="tablist" aria-label="Status"><button type="button" role="tab" data-s="want">Want</button><button type="button" role="tab" data-s="doing">Doing</button><button type="button" role="tab" data-s="done">Done</button></div></div>
-        <div class="field" id="itStarsField"><span class="flabel">Rating</span><div class="stars" id="itStars" role="group" aria-label="Rating"></div></div>
-        <div class="hint" id="mediaNewer" hidden></div>
-      </div>
-      <div class="field"><label for="itNote">Note (optional)</label><input class="inp" id="itNote" maxlength="200" enterkeyhint="done" autocomplete="off"></div>
+      <details class="more" id="itMore"><summary><div><b>More details</b><span id="itMoreSum">Note</span></div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="morebody"><div class="field"><label for="itNote">Note</label><input class="inp" id="itNote" maxlength="200" enterkeyhint="done" autocomplete="off"></div></div></details>
     </div>
-    <div class="dlgfoot"><button type="button" class="btn danger" id="itDelete">Delete</button><span class="spacer"></span><button type="button" class="btn" id="itAddMore" hidden>Add another</button><button type="button" class="btn primary" id="itSave">Save</button></div>
-  </div>
-</dialog>
-
-<dialog id="rateDlg" class="sheet" aria-labelledby="rateTitle">
-  <div class="dlg">
-    <div class="dlghead"><h2 id="rateTitle">Rate</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="dlgbody"><div class="stars" id="rateStars" role="group" aria-label="Rating"></div></div>
-    <div class="dlgfoot"><button type="button" class="btn" id="rateBack">Back to Doing</button><span class="spacer"></span><button type="button" class="btn" id="rateSkip">Skip</button></div>
+    <div class="dlgfoot"><button type="button" class="btn icon danger" id="itDelete" aria-label="Delete"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button><span class="spacer"></span><button type="button" class="btn" id="itAddMore" hidden>Add another</button><button type="button" class="btn primary" id="itSave">Save</button></div>
   </div>
 </dialog>
 
 <dialog id="colorDlg" class="sheet" aria-labelledby="colorTitle">
   <div class="dlg">
-    <div class="dlghead"><h2 id="colorTitle">Colour</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dlghead"><h2 id="colorTitle">Colour</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dlgbody"><div class="swatches" id="colorBody" role="radiogroup" aria-label="List colour"></div></div>
+  </div>
+</dialog>
+
+<!-- ===== [template] Settings: pages and sheets ===== -->
+<dialog id="syncDlg" class="page" aria-labelledby="syncTitle">
+  <div class="dlg">
+    <div class="dlghead"><button type="button" class="iconbtn" data-close aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 id="syncTitle">Sync</h2></div>
+    <div class="dlgbody" id="syncBody"></div>
+  </div>
+</dialog>
+
+<dialog id="pageDlg" class="page" aria-labelledby="pageTitle">
+  <div class="dlg">
+    <div class="dlghead"><button type="button" class="iconbtn" data-close aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 id="pageTitle">Backup</h2></div>
+    <div class="dlgbody" id="pageBody"></div>
+  </div>
+</dialog>
+
+<dialog id="devDlg" class="sheet" aria-labelledby="devTitle">
+  <div class="dlg">
+    <div class="dlghead"><h2 id="devTitle">Device name</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dlgbody"><div class="field"><label for="sDev">Name of this device</label><input class="inp" id="sDev" autocomplete="off" enterkeyhint="done"><div class="hint">Its sync file: <span id="sDevFile"></span>. Give each device its own name.</div></div></div>
+    <div class="dlgfoot"><span class="spacer"></span><button type="button" class="btn primary" data-close>Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="wipeDlg" class="sheet" aria-labelledby="wipeTitle">
+  <div class="dlg">
+    <div class="dlghead"><h2 id="wipeTitle">Delete all data</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dlgbody"><div id="sWipe"></div><div class="result" id="sWipeRes" hidden></div></div>
+    <div class="dlgfoot"><span class="spacer"></span><button type="button" class="btn ghost" id="sWipeNo" data-close>Cancel</button><button type="button" class="btn danger strong" id="sWipeYes">Delete everything</button></div>
   </div>
 </dialog>
 
 <!-- ===== [app] lock screen ===== -->
 <dialog id="lockDlg" class="lock" aria-labelledby="lockTitle">
   <div class="lockin">
-    <img src="icon.svg" alt="" width="72" height="72">
+    <img src="icon.svg" alt="" width="84" height="84">
     <h2 id="lockTitle">Lists is locked</h2>
-    <button type="button" class="btn primary" id="lockBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Unlock</button>
+    <p>Use your fingerprint or screen lock to open it.</p>
+    <button type="button" class="btn primary" id="lockBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5c.8-1.6 1.2-3.5 1.2-5.5a3.8 3.8 0 0 1 7.6 0c0 1.2-.1 2.4-.3 3.5M12 13c0 3-.6 5.7-1.9 8M15.6 19.5c-.3.7-.6 1.3-.9 1.9M4.8 15.5c.3-.9.4-1.7.4-2.5a6.8 6.8 0 0 1 11.5-4.9M18.7 10.5c.3.8.5 1.6.5 2.5 0 .5 0 1-.1 1.5M6.2 5.6A9.8 9.8 0 0 1 21 9"/></svg>Unlock</button>
     <div class="err" id="lockErr" role="alert"></div>
     <button type="button" class="btn" id="lockReset" hidden>Set up the lock again</button>
-  </div>
-</dialog>
-
-<!-- ===== [template] dialogs ===== -->
-<dialog id="settingsDlg" class="sheet" aria-labelledby="setTitle">
-  <div class="dlg">
-    <div class="dlghead"><h2 id="setTitle">Settings</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="dlgbody" id="setBody"></div>
-  </div>
-</dialog>
-
-<dialog id="syncDlg" class="sheet" aria-labelledby="syncTitle">
-  <div class="dlg">
-    <div class="dlghead"><h2 id="syncTitle">Sync</h2><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="dlgbody" id="syncBody"></div>
+    <div class="byline"><span class="mark" aria-hidden="true"></span>Matsya Labs · stays on this phone</div>
   </div>
 </dialog>
 
 <input type="file" id="fileIn" accept=".json,.txt,application/json,text/plain" multiple hidden>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
-
 <script>
 'use strict';
 /* ===== [app] config ===== */
-const APP_VERSION = '2.4.1';
+const APP_VERSION = '3.0.0';
 const APP = {
   id: 'lists', name: 'Lists',            // file app tag, picker id, localStorage prefix
   db: 'lists',                           // IndexedDB name; never change after the first publish
@@ -396,6 +451,33 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString
 const slug = s => (String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'device');
 const ago = t => { if (!t) return 'never'; const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return 'just now'; if (m < 60) return `${m} min ago`; const h = Math.round(m / 60); if (h < 24) return `${h} h ago`; return `${Math.round(h / 24)} days ago`; };
 const MAPS = Object.keys(APP.maps);
+// Icons (stroke, 24 px grid) for the shell, Settings and menus; ic() wraps one in an svg.
+const ICONS = {
+  next: '<path d="m9 6 6 6-6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+  list: '<path d="M10 6h10M10 12h10M10 18h10"/><rect x="3.5" y="4" width="4" height="4" rx="1"/><rect x="3.5" y="10" width="4" height="4" rx="1"/><rect x="3.5" y="16" width="4" height="4" rx="1"/>',
+  cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4.8 4.8 0 0 1-.5 9.5z"/>',
+  cloudCheck: '<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="m9.5 13 2 2 3.5-3.5"/>',
+  cloudOff: '<path d="M8.5 6A6 6 0 0 1 18 8.5a4.8 4.8 0 0 1 2.6 8.3M16.5 18H7a4.5 4.5 0 0 1-1.6-8.7"/><path d="M3 3l18 18"/>',
+  sync: '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.3l1.7-1.8M20 20v-4.5h-4.5"/>',
+  folder: '<path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4l2 2h8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+  install: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>',
+  device: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+  fingerprint: '<path d="M7 18.5c.8-1.6 1.2-3.5 1.2-5.5a3.8 3.8 0 0 1 7.6 0c0 1.2-.1 2.4-.3 3.5M12 13c0 3-.6 5.7-1.9 8M15.6 19.5c-.3.7-.6 1.3-.9 1.9M4.8 15.5c.3-.9.4-1.7.4-2.5a6.8 6.8 0 0 1 11.5-4.9M18.7 10.5c.3.8.5 1.6.5 2.5 0 .5 0 1-.1 1.5M6.2 5.6A9.8 9.8 0 0 1 21 9"/>',
+  hourglass: '<path d="M6 3.5h12M6 20.5h12M7.5 3.5c0 4 4.5 5.5 4.5 8.5S7.5 16.5 7.5 20.5M16.5 3.5c0 4-4.5 5.5-4.5 8.5s4.5 4.5 4.5 8.5"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  alert: '<path d="M10.3 4.2 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17h.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  pencil: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  drop: '<path d="M12 3.5c3 3.6 6 7 6 10.5a6 6 0 0 1-12 0c0-3.5 3-6.9 6-10.5z"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'
+};
+const ic = (name, cls = '') => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
 /* ===== [template] storage (IndexedDB, localStorage fallback) ===== */
 const store = (() => {
@@ -464,34 +546,13 @@ const isOpen = i => i.done == null;
 const kindOf = it => S.lists[it.list].kind;   // every item's list record exists: lists are never purged
 const isTodo = it => kindOf(it) === 'todo';
 const isCheck = it => kindOf(it) === 'check';
-const isMedia = it => kindOf(it) === 'media';
 // A checklist item that comes back for a new round loses its date, so last week's dates don't show as overdue.
 const undated = i => i.due || i.time ? {due: '', time: ''} : {};
-// The open tab of a media list (local, never synced), Want by default.
-const showOf = id => { const v = S.ui.show && S.ui.show[id]; return STATUS.includes(v) ? v : 'want'; };
-// A watch and read list's type: stored, or (a list from before 2.2 not written yet) its titles' majority.
-const listType = l => l.type == null ? majorityType(itemsOf(l.id)) : l.type;
-const typeOfList = id => typeInfo(listType(S.lists[id]));
-// Lists from before 2.2 get their type written once, so it syncs and no longer follows the titles.
-function typeLists() {
-  if (lockedSchema !== null) return;
-  let n = 0;
-  for (const l of live('lists')) {
-    if (l.kind !== 'media' || l.type != null) continue;
-    S.lists[l.id] = {...l, type: majorityType(itemsOf(l.id)), updated: stamp(l)}; markDirty(`lists:${l.id}`); n++;
-  }
-  if (n) { save(); autoSave(); }
-}
-// Titles of one media list per tab; a status of a newer build counts under Want, where it is shown.
-function mediaCounts(listId) {
-  const c = {want: 0, doing: 0, done: 0};
-  for (const i of itemsOf(listId)) c[tabOf(i)]++;
-  return c;
-}
-// The bottom bar's tabs. The open one is local (S.ui.tab, never synced); a value this build doesn't offer
-// reads as To-do. A list tab shows the lists of its kind; lists of a kind this build doesn't know show on none.
-const TABS = ['todo', 'check', 'media'];
-const TAB_LABEL = {todo: 'To-do', check: 'Checklists', media: 'Watch & read'};
+// The bottom bar: To-do, Checklists and Settings. The open list tab is local (S.ui.tab, never synced); a value
+// this build doesn't offer (2.x's 'media') reads as To-do. Settings is never stored. A list tab shows the lists of
+// its kind; lists of a kind this build doesn't know show on none. The watch and read lists of 2.x (kind 'media',
+// removed in 3.0) are such lists: kept as they are, in the sync file and the backup, and shown nowhere.
+const TABS = ['todo', 'check'];
 const tabOfUi = () => TABS.includes(S.ui.tab) ? S.ui.tab : 'todo';
 const listsOfKind = kind => allLists().filter(l => l.kind === kind);
 // Tasks added in the To-do tab go into one fixed list, the same id on every device, so two devices that each
@@ -507,10 +568,10 @@ function ensureTodoList() {
   const {deleted, ...rest} = l || {};
   put('lists', {...rest, id: TODO_ID, name: rest.name || 'To-do', kind: 'todo', order: rest.order ?? 0});
 }
-// A new list's colour: the first one no checklist or watch and read list shows, else the least used one.
+// A new list's colour: the first one no checklist shows, else the least used one.
 function freeColor() {
   const n = Object.fromEntries(COLOR_KEYS.map(k => [k, 0]));
-  for (const l of allLists()) if (l.kind !== 'todo') n[colorOf(l)]++;
+  for (const l of allLists()) if (l.kind === 'check') n[colorOf(l)]++;
   return COLOR_KEYS.reduce((a, k) => n[k] < n[a] ? k : a);
 }
 // A fractional order between two neighbours (null = no neighbour), so a move writes one record.
@@ -521,8 +582,8 @@ function between(a, b) {
   return (a + b) / 2;
 }
 const fits = (o, a, b) => (a == null || o > a) && (b == null || o < b);
-// Every [app] write goes through edit, put or remove: fields this build doesn't know (to-do and media
-// fields from a newer build) survive, and undo reverts only the fields it changed.
+// Every [app] write goes through edit, put or remove: fields this build doesn't know (fields from a newer
+// build, the media fields of 2.x) survive, and undo reverts only the fields it changed.
 function edit(map, id, fields) { return put(map, {...S[map][id], ...fields}); }
 // Gives record `id` an order between its neighbours in `ids` (the group in its new order, id included).
 // Only when floats can't split the gap any more is the whole group renumbered 1…n.
@@ -684,40 +745,6 @@ function todoSections(items, T, now = Date.now()) {
   return s;
 }
 
-/* ===== [app] media (pure, no DOM) ===== */
-// Watch and read titles: `status` is the source of truth, `done` is stamped when a title becomes Done.
-const STATUS = ['want', 'doing', 'done'];
-const STATUS_LABEL = {want: 'Want', doing: 'Doing', done: 'Done'};
-// A watch and read list has one type (2.2); its titles have none of their own. Each type has its words for
-// the three statuses. A type of a newer build reads as plain titles with Want, Doing and Done.
-const WATCH = {want: 'To watch', doing: 'Watching', done: 'Watched'};
-const TYPES = {movie: {one: 'Movie', many: 'Movies', noun: 'movie', words: WATCH},
-  series: {one: 'Series', many: 'Series', noun: 'series', words: WATCH},
-  book: {one: 'Book', many: 'Books', noun: 'book', words: {want: 'To read', doing: 'Reading', done: 'Read'}}};
-const TYPE_KEYS = Object.keys(TYPES);
-const OTHER_TYPE = {one: 'Title', many: 'Titles', noun: 'title', words: STATUS_LABEL};
-const knownType = t => Object.hasOwn(TYPES, t);
-const typeInfo = t => knownType(t) ? TYPES[t] : OTHER_TYPE;
-// The type of a list from before 2.2: the one most of its titles have (2.1 titles carry a type); a tie or no
-// typed title gives movie.
-function majorityType(items) {
-  const c = {}; for (const i of items) if (knownType(i.type)) c[i.type] = (c[i.type] || 0) + 1;
-  const top = Math.max(0, ...Object.values(c)), best = TYPE_KEYS.filter(t => c[t] === top);
-  return top && best.length === 1 ? best[0] : 'movie';
-}
-const MAX_STARS = 5;
-const okRating = n => Number.isInteger(n) && n >= 1 && n <= MAX_STARS;
-// The stored status, 'want' when absent, or the raw value of a newer build.
-const statusOf = i => i.status == null ? 'want' : i.status;
-const tabOf = i => STATUS.includes(statusOf(i)) ? statusOf(i) : 'want';
-const nextStatus = s => s === 'want' ? 'doing' : s === 'doing' ? 'done' : null;
-const starText = n => '★'.repeat(n);
-// One tab's titles: Want and Doing in their manual order, Done latest first (`updated` when `done` is missing).
-function mediaSort(items, status) {
-  const its = items.filter(i => tabOf(i) === status);
-  return status === 'done' ? its.sort((a, b) => (b.done ?? b.updated) - (a.done ?? a.updated)) : its.sort(byOrder);
-}
-
 /* ===== [app] colours (pure, no DOM) ===== */
 // A list stores a colour name; on screen it is a theme category colour ([data-color] CSS), so the palette
 // can change without touching the data. Without a known name a list shows a colour from its id: the same on
@@ -729,7 +756,7 @@ function hashId(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.codeP
 const colorOf = l => Object.hasOwn(COLORS, l.color) ? l.color : COLOR_KEYS[hashId(l.id) % COLOR_KEYS.length];
 
 /* ===== [app] summaries (pure, no DOM) ===== */
-const PREVIEW = 3;                                       // open items named on a checklist card
+const PREVIEW = 3;                                       // open items named on a checklist row
 // Bar width in percent; anything above zero shows at least a sliver.
 const pct = (x, all) => !all || !x ? 0 : Math.max(2, Math.round(x / all * 100));
 // The To-do tab's numbers: open by section, and what was completed today (one-off tasks and checklist items
@@ -749,108 +776,92 @@ function checkStats(items) {
   const open = items.filter(isOpen);
   return {open: open.length, got: items.length - open.length, all: items.length, next: open.slice(0, PREVIEW).map(i => i.title)};
 }
-function mediaStats(items) {
-  const c = {want: 0, doing: 0, done: 0, all: items.length, doingTitles: [], wantTitles: []};
-  for (const s of STATUS) for (const i of mediaSort(items, s)) { c[s]++; if (s !== 'done') c[`${s}Titles`].push(i.title); }
-  return c;
-}
-// A list screen's compact summary: name, value and bar width ("5 of 12 got", "3 of 9 read", "2 to watch").
-// `w` is the list type's words (media).
-function listDetail(kind, st, w = STATUS_LABEL) {
-  const lc = x => x.toLowerCase();
-  if (kind === 'media') return {nm: `${st.done} of ${st.all} ${lc(w.done)}`, val: [st.doing ? `${st.doing} ${lc(w.doing)}` : '', st.want ? `${st.want} ${lc(w.want)}` : ''].filter(Boolean).join(' · ') || `All ${lc(w.done)}`, pct: pct(st.done, st.all)};
+// A checklist page's compact summary: name, value and bar width ("5 of 12 got", "7 to get").
+function listDetail(st) {
   return {nm: `${st.got} of ${st.all} got`, val: st.open ? `${st.open} to get` : 'All got', pct: pct(st.got, st.all)};
 }
-// A list card's value, detail line and bar width; a media card's line starts with its type (`t`, from typeInfo).
-function cardDetail(kind, st, t = OTHER_TYPE) {
-  const pre = kind === 'media' ? `${t.many} · ` : '';
-  if (!st.all) return {val: '', line: `${pre}Empty`, pct: 0};
-  if (kind === 'check') {
-    const more = st.open - st.next.length;
-    return {val: `${st.got}/${st.all}`, line: st.open ? `${st.next.join(', ')}${more ? ` +${more}` : ''}` : 'All got', pct: pct(st.got, st.all)};
-  }
-  const d = st.doingTitles[0], w = st.wantTitles[0];
-  return {val: `${st.done}/${st.all}`, line: pre + (d ? `${t.words.doing}: ${d}${w ? ` · next ${w}` : ''}` : w ? `Next: ${w}` : `All ${t.words.done.toLowerCase()}`), pct: pct(st.done, st.all)};
+// A checklist row's value, preview line and bar width.
+function cardDetail(st) {
+  if (!st.all) return {val: '', line: 'Empty', pct: 0};
+  const more = st.open - st.next.length;
+  return {val: `${st.got}/${st.all}`, line: st.open ? `${st.next.join(', ')}${more ? ` +${more}` : ''}` : 'All got', pct: pct(st.got, st.all)};
 }
 
 /* ===== [app] home (renderHome is the render entry point for every screen) ===== */
 const view = $('#view');
 const OLD_DUE = '~due';                                    // the history id of 1.0's Due screen (never a list id)
-let cur = (history.state && history.state.scr) || null;   // open list id, or null = the tab in S.ui.tab
+let cur = null;                                            // open checklist id (its page), or null = the tab in curTab
+let curTab = 'todo';                                       // 'todo' | 'check' | 'settings', from the history entry (nav)
 let built = null;                                          // list whose add bar is in the DOM
 let renderedDay = null;                                    // the day the last render was for (day rollover)
 // "Add task" shortcut (manifest ./?add=task): handled on the first render, when the stored state is loaded.
 let shortcut = new URLSearchParams(location.search).get('add') === 'task';
 let dragging = null, pendingRender = false;
-// After a reload with a sheet open the sheet is gone but its history entry is not. The first render (boot,
-// with the stored state loaded) drops it, so the first Back counts and the open list is known by then.
-let dropSheetEntry = !!(history.state && history.state.dlg);
 const SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const SVG_GRIP = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
-const SVG_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const grip = name => `<button type="button" class="grip" aria-label="Move ${esc(name)}">${SVG_GRIP}</button>`;
 const dot = l => `<span class="sw" data-color="${colorOf(l)}"></span>`;
+// A list's disc: the checklist icon in its colour at 15 % (the guideline's category disc).
+const disc = (l, cls = '') => `<span class="disc${cls ? ' ' + cls : ''}" data-color="${colorOf(l)}">${ic('list')}</span>`;
 const bar = p => `<span class="bar" aria-hidden="true"><span style="width:${p}%"></span></span>`;
+const emptyBox = (icon, title, text, extra = '') => `<div class="empty"><span class="disc">${ic(icon)}</span><b>${title}</b>${text}${extra}</div>`;
 function renderHome() {
-  if (dropSheetEntry) { dropSheetEntry = false; history.back(); }
   if (shortcut) { shortcut = false; openShortcut(); }
   if (dragging) { pendingRender = true; return; }
-  // 1.0's Due screen and to-do list screens are the To-do tab now (a phone that updated with one open).
-  typeLists();
-  if (cur === OLD_DUE || (listOf(cur) && listOf(cur).kind === 'todo')) { history.replaceState(null, ''); cur = null; S.ui.tab = 'todo'; save(); }
-  if (cur && !listOf(cur)) {   // deleted here or by a merge: back to its tab
-    cur = null;
+  // 1.0's Due screen and to-do list screens, and 2.x's watch and read lists, are the To-do tab now (a phone that
+  // updated with one open).
+  if (cur === OLD_DUE || (listOf(cur) && listOf(cur).kind !== 'check')) { history.replaceState(null, ''); cur = null; curTab = 'todo'; S.ui.tab = 'todo'; save(); }
+  if (cur && !listOf(cur)) {   // deleted here or by a merge: back to Checklists
+    cur = null; curTab = 'check';
     const st = history.state; if (st && st.scr && !st.dlg) history.back();
   }
   renderedDay = todayStr();
-  const l = listOf(cur);
-  if (l && TABS.includes(l.kind) && S.ui.tab !== l.kind) { S.ui.tab = l.kind; save(); }   // Back from a list returns to its tab
-  const tab = tabOfUi();
+  const l = listOf(cur), tab = l ? 'check' : curTab;
+  if (l && S.ui.tab !== 'check') { S.ui.tab = 'check'; save(); }   // a cold start opens Checklists again
   if (l) delete document.body.dataset.tab; else document.body.dataset.tab = tab;
   $('#tabbar').hidden = !!l; if (!l) refreshTabbar(tab);
-  // + adds a task on the To-do tab and a title on a watch and read list; New list on the other tabs.
-  const adds = l ? l.kind === 'media' : tab === 'todo';
-  $('#backBtn').hidden = !l; $('#listMenuBtn').hidden = !l; $('#settingsBtn').hidden = !!l; $('#newListBtn').hidden = !!l || tab === 'todo';
-  $('#addBtn').hidden = !adds; $('#addBtn').setAttribute('aria-label', l ? 'Add a title' : 'Add a task');
-  // A tab root shows the app icon before its name; a list screen its colour dot.
-  $('#appTitle').innerHTML = l ? `${dot(l)}${esc(l.name)}` : `<img class="appicon" src="icon.svg" alt="">${esc(TAB_LABEL[tab])}`;
-  if (!l) { built = null; view.innerHTML = tab === 'todo' ? `${syncWarning()}<div id="listBody">${todoTabHtml()}</div>` : listsTabHtml(tab); return; }
+  // New task on To-do, New list on Checklists; none on Settings and on a checklist page.
+  $('#addBtn').hidden = !!l || tab !== 'todo'; $('#newListBtn').hidden = !!l || tab !== 'check';
+  // A tab shows the app's icon, name and the cloud; a checklist page ←, its disc, its name and ⋮.
+  $('#appbar').classList.toggle('pg', !!l);
+  $('#backBtn').hidden = $('#listMenuBtn').hidden = $('#appDisc').hidden = !l;
+  $('#appLogo').hidden = $('#syncBtn').hidden = !!l;
+  $('#appTitle').textContent = l ? l.name : APP.name;
+  if (!l) {
+    built = null;
+    view.innerHTML = tab === 'todo' ? `${syncWarning()}<div id="listBody">${todoTabHtml()}</div>` : tab === 'check' ? listsTabHtml() : settingsHtml();
+    if (tab === 'settings') bindSettings();
+    return;
+  }
+  $('#appDisc').innerHTML = disc(l, 'sm');
   // The bar under the summary is built once per list, so a checklist's typed text, focus and the open
   // keyboard survive every render.
   if (built !== l.id || !$('#listBody')) {
-    view.innerHTML = `<div id="listHead"></div><div class="addbar">${l.kind === 'media' ? mediaBar() : checkBar()}</div><div id="listBody"></div>`;
+    view.innerHTML = `<div id="listHead"></div><div class="addbar">${checkBar()}</div><div id="listBody"></div>`;
     built = l.id;
   }
   $('#listHead').innerHTML = syncWarning() + listSummaryHtml(l);
-  if (l.kind === 'media') { $('#listBody').innerHTML = mediaHtml(l); refreshMedia(l); }
-  else { $('#listBody').innerHTML = listHtml(l); if (document.activeElement === $('#addIn')) showSugg(); }
+  $('#listBody').innerHTML = listHtml(l); if (document.activeElement === $('#addIn')) showSugg();
 }
-// The open tab and the To-do badge: tasks and dated items overdue or due today, shown on the other tabs.
+// The open tab and the To-do badge (amber): tasks and dated items overdue or due today, shown on the other tabs.
 function refreshTabbar(tab) {
   $$('#tabbar [data-tab]').forEach(b => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const s = todoSummary(todoTabItems(), todayStr()), n = s.over + s.today, badge = $('#todoBadge');
   badge.hidden = !n || tab === 'todo'; badge.textContent = n > 99 ? '99+' : n;
-  $('#tabbar [data-tab="todo"]').setAttribute('aria-label', n ? `${TAB_LABEL.todo}, ${n} due` : TAB_LABEL.todo);
+  $('#tabbar [data-tab="todo"]').setAttribute('aria-label', n ? `To-do, ${n} due` : 'To-do');
 }
 const checkBar = () => `<input class="inp" id="addIn" placeholder="Add an item" aria-label="Add an item" maxlength="120" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences"><div class="sugg" id="sugg" hidden></div>`;
-const mediaBar = () => `<div class="seg mfilter" id="mfilter" role="tablist" aria-label="Show">${STATUS.map(st => `<button type="button" role="tab" data-s="${st}"></button>`).join('')}</div>`;
-function refreshMedia(l) {
-  const c = mediaCounts(l.id), show = showOf(l.id);
-  const w = typeOfList(l.id).words;
-  $$('#mfilter [data-s]').forEach(b => { b.textContent = `${w[b.dataset.s]} ${c[b.dataset.s]}`; b.setAttribute('aria-selected', b.dataset.s === show); });
+// The Checklists tab: one card, a row per checklist (disc, name, the next items, done/all, a thin bar).
+function listsTabHtml() {
+  const ls = listsOfKind('check');
+  if (!ls.length) return `${syncWarning()}${emptyBox('list', 'No checklists yet', 'Tap New list to start one.')}`;
+  return `${syncWarning()}<div class="sechead"><span class="section">Checklists · ${ls.length}</span></div><ul class="rows" id="homeRows" aria-label="Checklists">${ls.map(l => listRow(l, cardDetail(checkStats(itemsOf(l.id))))).join('')}</ul>`;
 }
-// The Checklists and Watch & read tabs: a card per list of the tab's kind (no summary card since 2.3).
-function listsTabHtml(kind) {
-  const ls = listsOfKind(kind);
-  if (!ls.length) return `${syncWarning()}<div class="empty"><b>${kind === 'check' ? 'No checklists yet' : 'No watch and read lists yet'}</b>Tap + to start one.</div>`;
-  const stats = ls.map(l => kind === 'check' ? checkStats(itemsOf(l.id)) : mediaStats(itemsOf(l.id)));
-  return `${syncWarning()}<ul class="cards" id="homeRows" aria-label="${TAB_LABEL[kind]}">${ls.map((l, k) => listCard(l, cardDetail(kind, stats[k], kind === 'media' ? typeOfList(l.id) : undefined))).join('')}</ul>`;
-}
-const listCard = (l, d) => `<li class="lrow lcard" data-id="${esc(l.id)}" data-color="${colorOf(l)}"><button type="button" class="rmain" data-do="open"><span class="rtext"><span class="l1"><span class="sw"></span><b>${esc(l.name)}</b>${d.val ? `<span class="rval">${d.val}</span>` : ''}</span><small>${esc(d.line)}</small>${bar(d.pct)}</span></button>${grip(l.name)}</li>`;
-// A list screen's compact summary card in the list's colour; none while the list is empty.
+const listRow = (l, d) => `<li class="lrow" data-id="${esc(l.id)}" data-color="${colorOf(l)}"><button type="button" class="rmain" data-do="open">${disc(l)}<span class="rtext"><b>${esc(l.name)}</b><small>${esc(d.line)}</small><span class="pbar" aria-hidden="true"><i style="width:${d.pct}%"></i></span></span>${d.val ? `<span class="rval">${d.val}</span>` : ''}</button>${grip(l.name)}</li>`;
+// A checklist page's compact summary card in the list's colour; none while the list is empty.
 function listSummaryHtml(l) {
   const its = itemsOf(l.id); if (!its.length) return '';
-  const d = l.kind === 'media' ? listDetail('media', mediaStats(its), typeOfList(l.id).words) : listDetail(l.kind, checkStats(its));
+  const d = listDetail(checkStats(its));
   return `<div class="card sum compact" data-color="${colorOf(l)}"><span class="nm">${d.nm}</span><span class="rval">${d.val}</span>${bar(d.pct)}</div>`;
 }
 // The date and time column of a dated row: the date (red when overdue) and the time; the time only in Today.
@@ -859,14 +870,14 @@ function whenVal(i, T, date) {
   const t = date ? `${dateLabel(i.due, T)}${i.time ? ` · ${i.time}` : ''}` : i.time || '';
   return t ? `<span class="rval${i.due < T ? ' over' : ''}">${esc(t)}</span>` : '';
 }
-// An item row has two targets: the box or circle (tick, or a title's next step) and the rest (edit sheet).
+// An item row has two targets: the box or circle (tick) and the rest (edit sheet).
 const tickBtn = (i, box, pressed, label) => `<button type="button" class="tickbtn" data-do="tick" aria-pressed="${pressed}" aria-label="${label} ${esc(i.title)}"><span class="tick${box ? ' box' : ''}">${SVG_CHECK}</span></button>`;
 const editBtn = inner => `<button type="button" class="rmain" data-do="edit">${inner}</button>`;
 const itemRow = (i, open, T) => `<li class="it${open ? '' : ' done'}" data-id="${esc(i.id)}">${tickBtn(i, true, !open, 'Got')}${editBtn(`<span class="rtext"><b>${esc(i.title)}</b>${i.note ? `<small>${esc(i.note)}</small>` : ''}</span>${whenVal(i, T, true)}`)}${open ? grip(i.title) : ''}</li>`;
 // A row of the To-do tab, like Google Tasks: a task (circle) or a dated checklist item (box), the title in
 // regular weight, and under it the date and time with a clock (red when overdue; the time only in Today),
 // the repeat, the checklist's dot and name and the note. A completed row says when it was done, and a
-// waiting repeat its next date. Open rows end in a star.
+// waiting repeat its next date. Open rows end in a star (amber when on).
 const SVG_CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const SVG_REP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>';
 const SVG_STAR = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>';
@@ -892,70 +903,74 @@ function todoRow(i, T, {grip: g = false, date = true} = {}) {
   }
   return `<li class="it trow${open ? '' : ' done'}" data-id="${esc(i.id)}">${tickBtn(i, !task, !open, open ? (task ? 'Done' : 'Got') : 'Uncheck')}${editBtn(`<span class="rtext"><b>${esc(i.title)}</b>${lines}</span>`)}${open ? starBtn(i) : ''}${g ? grip(i.title) : ''}</li>`;
 }
-const section = (title, id, rows, act = '') => rows ? `<div class="sechead"><div class="section">${title}</div>${act}</div><ul class="rows" id="${id}" aria-label="${title}">${rows}</ul>` : '';
+// A list head (the section's name and count, an optional quiet button) over one card of rows.
+const section = (title, id, items, row, act = '', cls = '') => items.length ? `<div class="sechead"><span class="section${cls}">${title} · ${items.length}</span>${act}</div><ul class="rows" id="${id}" aria-label="${title}">${items.map(row).join('')}</ul>` : '';
 function todoTabHtml() {
   const T = todayStr(), its = todoTabItems(), s = todoSections(its, T), open = s.over.length + s.today.length + s.up.length + s.nodate.length;
   const doneOpen = !!(S.ui.got && S.ui.got[TODO_ID]);
   let h = '';
-  if (!its.length) h += '<div class="empty"><b>Nothing to do yet</b>Tap + to add a task.</div>';
-  else if (!open) h += '<div class="empty"><b>All done.</b></div>';
-  h += section('Overdue', 'overRows', s.over.map(i => todoRow(i, T)).join(''), '<button type="button" class="mini" data-do="moveover">Move to today</button>');
-  h += section('Today', 'todayRows', s.today.map(i => todoRow(i, T, {date: false})).join(''));
-  h += section('Upcoming', 'upRows', s.up.map(i => todoRow(i, T)).join(''));
-  h += section('No date', 'nodateRows', s.nodate.map(i => todoRow(i, T, {grip: true})).join(''));
+  if (!its.length) h += emptyBox('check', 'Nothing to do yet', 'Tap New task to add one.');
+  else if (!open) h += emptyBox('check', 'All done', s.done.length ? 'Completed tasks are under Completed.' : '');
+  h += section('Overdue', 'overRows', s.over, i => todoRow(i, T), '<button type="button" class="qbtn" data-do="moveover">Move to today</button>', ' over');
+  h += section('Today', 'todayRows', s.today, i => todoRow(i, T, {date: false}));
+  h += section('Upcoming', 'upRows', s.up, i => todoRow(i, T));
+  h += section('No date', 'nodateRows', s.nodate, i => todoRow(i, T, {grip: true}));
   if (s.done.length) {
-    h += `<div class="gothead"><button type="button" class="gotbtn" data-do="got" aria-expanded="${doneOpen}">${SVG_CHEV}Completed (${s.done.length})</button></div>`;
+    h += `<div class="gothead"><button type="button" class="gotbtn" data-do="got" aria-expanded="${doneOpen}">${ic('next')}Completed · ${s.done.length}</button></div>`;
     if (doneOpen) h += `<ul class="rows" id="doneRows" aria-label="Completed">${s.done.map(i => todoRow(i, T)).join('')}</ul>`;
   }
   return h;
-}
-// A media row: the note on the second line (the type is the list's), stars on the right (Done only); a
-// status of a newer build says so. Grips outside Done.
-function mediaRow(i) {
-  const s = statusOf(i), done = s === 'done', parts = [];
-  if (!STATUS.includes(s)) parts.push(esc(NEWER));
-  if (i.note) parts.push(esc(i.note));
-  const stars = done && okRating(i.rating) ? `<span class="rval rstars" aria-label="${i.rating} of ${MAX_STARS} stars">${starText(i.rating)}</span>` : '';
-  const step = s === 'want' ? 'Start' : s === 'doing' ? 'Finish' : 'Rate';
-  return `<li class="it${done ? ' mdone' : ''}" data-id="${esc(i.id)}">${tickBtn(i, false, done, step)}${editBtn(`<span class="rtext"><b>${esc(i.title)}</b>${parts.length ? `<small>${parts.join(' · ')}</small>` : ''}</span>${stars}`)}${done ? '' : grip(i.title)}</li>`;
-}
-const MEDIA_EMPTY = {want: w => ['Nothing on the list', 'Tap + to add.'], doing: w => ['Nothing started', `Tap the circle of a title in ${w.want} to start it.`], done: () => ['Nothing finished yet', '']};
-function mediaHtml(l) {
-  const its = itemsOf(l.id), show = showOf(l.id), rows = mediaSort(its, show), t = typeOfList(l.id);
-  if (!its.length) return `<div class="empty"><b>Nothing here yet</b>Tap + to add a ${t.noun}.</div>`;
-  if (!rows.length) { const [b, m] = MEDIA_EMPTY[show](t.words); return `<div class="empty"><b>${b}</b>${m}</div>`; }
-  return `<ul class="rows" id="mediaRows" aria-label="${t.words[show]}">${rows.map(mediaRow).join('')}</ul>`;
 }
 function listHtml(l) {
   const T = todayStr(), its = itemsOf(l.id), open = its.filter(isOpen), got = its.filter(i => !isOpen(i));
   const gotOpen = !!(S.ui.got && S.ui.got[l.id]);
   let h = '';
-  if (!its.length) h += '<div class="empty"><b>Nothing here yet</b>Type above to add.</div>';
-  else if (!open.length) h += '<div class="empty"><b>All got.</b><button type="button" class="btn" data-do="uncheck">Uncheck all</button></div>';
-  if (open.length) h += `<ul class="rows" id="openRows" aria-label="To get">${open.map(i => itemRow(i, true, T)).join('')}</ul>`;
+  if (!its.length) h += emptyBox('list', 'Nothing here yet', 'Type above to add.');
+  else if (!open.length) h += emptyBox('check', 'All got', 'Use the list again next time.', '<br><button type="button" class="btn" data-do="uncheck">Uncheck all</button>');
+  if (open.length) h += `<div class="sechead"><span class="section">To get · ${open.length}</span></div><ul class="rows" id="openRows" aria-label="To get">${open.map(i => itemRow(i, true, T)).join('')}</ul>`;
   if (got.length) {
-    h += `<div class="gothead"><button type="button" class="gotbtn" data-do="got" aria-expanded="${gotOpen}">${SVG_CHEV}Got · ${got.length}</button><button type="button" class="mini" data-do="uncheck">Uncheck all</button></div>`;
+    h += `<div class="gothead"><button type="button" class="gotbtn" data-do="got" aria-expanded="${gotOpen}">${ic('next')}Got · ${got.length}</button><button type="button" class="qbtn" data-do="uncheck">Uncheck all</button></div>`;
     if (gotOpen) h += `<ul class="rows" id="gotRows" aria-label="Got">${got.map(i => itemRow(i, false, T)).join('')}</ul>`;
   }
   return h;
 }
 
 /* ===== [template] render ===== */
-function render() {
-  const n = Object.keys(S.dirty).length;
+// The cloud in the app bar shows the sync state: a green dot when up to date, an amber count when changes wait,
+// a struck-out cloud when folder sync is paused or no folder is connected. Lists has no passphrase, so no
+// "needs attention" state (a file it can't read is skipped).
+function syncState() {
+  const n = Object.keys(S.dirty).length, off = needReconnect || (canFolder && !folderOK);
+  return {n, off, ok: folderOK && !off && !n};
+}
+function cloudState() {
+  const {n, off, ok} = syncState();
+  $('#syncBtn').dataset.state = off ? 'off' : ok ? 'ok' : n ? 'changes' : 'idle';
+  $('#syncIc').innerHTML = ICONS[off ? 'cloudOff' : ok ? 'cloudCheck' : 'cloud'];
   const badge = $('#syncBadge'); badge.hidden = !n; badge.textContent = n > 99 ? '99+' : n;
-  $('#syncBtn').setAttribute('aria-label', n ? `Sync, ${n} changes not synced` : 'Sync');
+  $('#syncDot').hidden = !ok;
+  const st = off ? (canFolder && !folderOK && !needReconnect ? 'not connected' : 'paused') : ok ? 'up to date' : '';
+  $('#syncBtn').setAttribute('aria-label', ['Sync', st, n ? `${n} change${n === 1 ? '' : 's'} not synced` : ''].filter(Boolean).join(', '));
+}
+function render() {
+  cloudState();
   renderHome();
 }
+// A result line under a button; a failure shows as a danger banner with the alert icon.
+function showResult(el, html, bad = false) {
+  el.className = bad ? 'result banner danger' : 'result'; el.setAttribute('role', bad ? 'alert' : 'status');
+  el.innerHTML = bad ? `${ic('alert', 's')}<span>${html}</span>` : html; el.hidden = false;
+}
+const warnBox = (text, act, label, kind = 'warn') => `<div class="banner ${kind}" role="${kind === 'danger' ? 'alert' : 'note'}">${ic('alert', 's')}<span>${text}</span>${act ? `<button type="button" data-act="${act}">${label}</button>` : ''}</div>`;
 function syncWarning() {
-  if (lockedSchema !== null) return `<div class="warn" role="alert"><span>Your saved data comes from another version of ${esc(APP.name)} (schema ${esc(lockedSchema)}). Nothing is saved until the app is updated.</span></div>`;
-  if (needReconnect) return `<div class="warn" role="note"><span>Folder sync is paused. Android and Chrome ask again after a restart.</span><button type="button" data-act="reconnect">Reconnect</button></div>`;
+  if (lockedSchema !== null) return warnBox(`Your saved data comes from another version of ${esc(APP.name)} (schema ${esc(lockedSchema)}). Nothing is saved until the app is updated.`, '', '', 'danger');
+  if (needReconnect) return warnBox('Folder sync is paused. Android and Chrome ask again after a restart.', 'reconnect', 'Reconnect');
   if (folderOK) return '';
   const times = Object.values(S.dirty);
   if (!times.length) return '';
   const days = Math.floor((Date.now() - Math.min(...times)) / 864e5);
   if (days < 3) return '';
-  return `<div class="warn" role="note"><span>${times.length} change${times.length > 1 ? 's' : ''} not synced for ${days} days.</span><button type="button" data-act="sync">Sync now</button></div>`;
+  return warnBox(`${times.length} change${times.length > 1 ? 's' : ''} not synced for ${days} days.`, 'sync', 'Sync now');
 }
 view.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -965,27 +980,37 @@ view.addEventListener('click', e => {
 });
 
 /* ===== [template] dialogs + back button ===== */
-// The dialog's history entry keeps the state below it (e.g. the open screen), so a reload restores the screen.
+// Sheets and pages stack (the device sheet over Settings, a sheet over the Sync page). Each pushes a history
+// entry {…the state below, dlg}, so Back closes only the top one and a reload restores the screen below.
 // The lock screen (#lockDlg) has its own handlers (see "[app] lock") and no history entry; a sheet opened
 // while the app is locked goes under it.
+const dlgStack = [];
+let dlgBack = false;
 function openDlg(d) {
   if (d.open) return;
-  d.showModal(); history.pushState({...history.state, dlg: d.id}, '');
-  if (appLocked) { raiseLock(); lockFocus = d.querySelector('[autofocus]'); }   // as in Notes and Spends; Lists sheets focus from script, so null today
+  d.showModal(); dlgStack.push(d); history.pushState({...history.state, dlg: d.id}, '');
+  if (appLocked) { raiseLock(); lockFocus = null; }   // a sheet opened while locked goes under the lock screen; the focus stays in it
 }
 function closeDlg(d) { if (d.open) d.close(); }
 $$('dialog:not(#lockDlg)').forEach(d => {
-  d.addEventListener('close', () => { if (history.state && history.state.dlg === d.id) history.back(); });
+  d.addEventListener('close', () => {
+    const i = dlgStack.lastIndexOf(d); if (i >= 0) dlgStack.splice(i, 1);
+    const t = $('#toast'); if (d.contains(t)) toastHost().append(t);   // a toast outlives the sheet it showed over
+    if (history.state && history.state.dlg === d.id) { dlgBack = true; history.back(); }
+  });
   d.addEventListener('click', e => { if (e.target === d) closeDlg(d); if (e.target.closest('[data-close]')) closeDlg(d); });
 });
-addEventListener('popstate', () => { $$('dialog[open]:not(#lockDlg)').forEach(d => d.close()); });
 
 /* ===== [template] toast ===== */
 let toastT;
 // Sync and import messages are HTML (escaped names, <b>); the toast shows their plain text.
 const plain = html => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent; };
+// The toast lives in the top open sheet or page (or the body), so it shows over it and Undo stays tappable:
+// everything outside a modal dialog is inert.
+const toastHost = () => dlgStack[dlgStack.length - 1] || document.body;
 function toast(msg, actLabel, act) {
   const t = $('#toast'), b = $('#toastAct');
+  if (t.parentElement !== toastHost()) toastHost().append(t);
   $('#toastMsg').textContent = msg;
   b.hidden = !actLabel; b.textContent = actLabel || '';
   b.onclick = () => { t.classList.remove('show'); act && act(); };
@@ -1070,7 +1095,7 @@ async function initFolder() {
   if (!dirHandle) return;
   let st = 'prompt';
   try { st = await dirHandle.queryPermission({mode: 'readwrite'}); } catch (e) {}
-  if (st === 'granted') { folderOK = true; await autoPull(); if (Object.keys(S.dirty).length) autoSave(); }
+  if (st === 'granted') { folderOK = true; await autoPull(); render(); if (Object.keys(S.dirty).length) autoSave(); }   // render: the cloud shows the connected state
   else { needReconnect = true; render(); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoPull(); });
@@ -1098,35 +1123,36 @@ $('#fileIn').addEventListener('change', async e => {
   const files = [...e.target.files]; e.target.value = '';
   if (!files.length) return;
   const msg = await pullFiles(files);
-  if (pullTarget) { pullTarget.innerHTML = msg; pullTarget.hidden = false; } else toast(plain(msg));
+  if (pullTarget) showResult(pullTarget, msg); else toast(plain(msg));
 });
+// The Sync page: the state, a strip that says where the files go, the facts, the actions, "How sync works".
 async function openSync(msg) {
-  const body = $('#syncBody'); const n = Object.keys(S.dirty).length;
-  const h = canFolder ? await store.get('dir') : null;
-  const status = `<div class="kv"><span>This device</span><span>${esc(S.device)} → ${esc(fileName())}</span></div>
-    <div class="kv"><span>Not synced yet</span><span>${n} change${n === 1 ? '' : 's'}</span></div>
-    <div class="kv"><span>Last sync</span><span>${ago(S.lastPush)}</span></div>`;
-  if (canFolder) {
-    body.innerHTML = `${status}
-      <div class="kv"><span>Sync folder</span><span>${h ? '📁 ' + esc(h.name) + (folderOK ? ' · auto-save on' : ' · paused') : 'not connected'}</span></div>
-      <div class="result" id="syncRes" hidden></div>
-      <div class="tools" style="flex-direction:column">
-        <button class="btn primary block" id="sFolder">${h ? 'Sync now' : 'Connect cloud folder and sync'}</button>
-        ${h ? '<button class="btn block" id="sRepick">Choose a different folder</button>' : ''}
-      </div>
-      <p class="hint">Pick the local folder that your cloud app keeps in sync with your other devices. After that, every change is saved to <code>${esc(fileName())}</code> automatically, and files from your other devices are read whenever the app opens. <b>Sync now</b> does both straight away.</p>`;
-  } else {
-    body.innerHTML = `${status}
-      <div class="result" id="syncRes" hidden></div>
-      <div class="tools" style="flex-direction:column">
-        <button class="btn primary block" id="sPush">Push to cloud</button>
-        <button class="btn block" id="sPull">Pull from cloud</button>
-      </div>
-      <p class="hint"><b>Push</b> shares this device's file. Choose your cloud app and save it into your sync folder, replacing the old copy.<br><b>Pull</b> opens your other device's file (e.g. ${esc(APP.prefix)}-laptop.json) and merges it here. Nothing is ever lost: records are matched by ID.</p>`;
-  }
+  const body = $('#syncBody'), {n} = syncState();
+  const h = canFolder ? (dirHandle || await store.get('dir')) : null;
+  const changes = `${n} change${n === 1 ? '' : 's'}`;
+  const st = !canFolder ? (n ? ['var(--warnink)', 'cloud', `${changes} not pushed`, `Last push ${ago(S.lastPush)}`] : ['var(--ok)', 'cloudCheck', 'Nothing to push', `Last push ${ago(S.lastPush)}`])
+    : !h ? ['var(--c0)', 'cloudOff', 'Not connected', 'Connect a cloud folder to sync your devices']
+    : needReconnect || !folderOK ? ['var(--warnink)', 'cloudOff', 'Paused', 'The folder needs your permission again. Android and Chrome ask again after a restart.']
+    : n ? ['var(--warnink)', 'cloud', `${changes} waiting`, `Last sync ${ago(S.lastPush)}`]
+    : ['var(--ok)', 'cloudCheck', 'Up to date', `Synced ${ago(S.lastPush)}`];
+  const state = `<div class="card state" id="syncState"><span class="disc big" style="--lc:${st[0]}">${ic(st[1])}</span><div><b>${esc(st[2])}</b><div class="sub">${esc(st[3])}</div></div></div>`;
+  const strip = `<div class="banner info">${ic('info', 's')}<div>Only your ${canFolder ? 'folder holds' : 'cloud app gets'} the files<small>${esc(APP.name)} has no server. The sync files are plain JSON, not encrypted.</small></div></div>`;
+  const facts = `<div class="card rows">
+    <div class="kv"><span>This device</span><span>${esc(S.device)} → ${esc(fileName())}</span></div>
+    ${canFolder ? `<div class="kv"><span>Sync folder</span><span>${h ? esc(h.name) + (folderOK ? ' · auto-save on' : ' · paused') : 'not connected'}</span></div>` : ''}
+    <div class="kv"><span>Not synced yet</span><span>${changes}</span></div>
+    <div class="kv"><span>Last sync</span><span>${ago(S.lastPush)}</span></div></div>`;
+  const how = canFolder ? `Pick the local folder that your cloud app keeps in sync with your other devices. After that, every change is saved to <code>${esc(fileName())}</code> automatically, and files from your other devices are read whenever the app opens. <b>Sync now</b> does both straight away.`
+    : `<b>Push</b> shares this device's file. Choose your cloud app and save it into your sync folder, replacing the old copy.<br><b>Pull</b> opens your other device's file (e.g. ${esc(APP.prefix)}-laptop.json) and merges it here. Nothing is ever lost: records are matched by ID.`;
+  body.innerHTML = `${state}${strip}${facts}
+    <div class="result" id="syncRes" hidden></div>
+    <div class="tools col">${canFolder
+      ? `<button class="btn primary block" id="sFolder">${ic('sync')}${!h ? 'Connect cloud folder and sync' : needReconnect ? 'Reconnect folder' : 'Sync now'}</button>${h ? '<button class="btn block" id="sRepick">Choose a different folder</button>' : ''}`
+      : '<button class="btn primary block" id="sPush">Push to cloud</button><button class="btn block" id="sPull">Pull from cloud</button>'}</div>
+    <details class="more"><summary><div><b>How sync works</b><span>Each device writes its own file; all are read when the app opens</span></div>${ic('down')}</summary><div class="morebody"><p class="hint flush">${how}</p></div></details>`;
   const res = $('#syncRes', body);
   if (msg) { res.innerHTML = msg; res.hidden = false; }
-  const run = async fn => { try { const m = await fn(); if (m) { res.innerHTML = m; res.hidden = false; } } catch (e) { if (e.name !== 'AbortError') { res.innerHTML = '⚠️ ' + esc(e.message || e); res.hidden = false; } } };
+  const run = async fn => { try { const m = await fn(); if (m) showResult(res, m); } catch (e) { if (e.name !== 'AbortError') showResult(res, esc(e.message || e), true); } };
   if (canFolder) {
     $('#sFolder', body).onclick = () => run(async () => { openSync(await folderSync(false)); });
     const rp = $('#sRepick', body); if (rp) rp.onclick = () => run(async () => { openSync(await folderSync(true)); });
@@ -1136,56 +1162,96 @@ async function openSync(msg) {
   }
   openDlg($('#syncDlg'));
 }
-$('#syncBtn').addEventListener('click', () => openSync());
-$('#syncDlg').addEventListener('close', () => { pullTarget = null; });
+$('#syncDlg').addEventListener('close', () => { pullTarget = null; render(); });
 
 /* ===== [template] settings ===== */
+// The Settings tab (guideline settings map): This device, Sync and backup, About, Delete all data last, the
+// Matsya foot. Rows open a page (Sync, Backup) or a sheet (Device name, Delete all data); Theme, App lock and
+// Lock after change in place. Group 1 of the guideline (the app's own lists) is empty: the lists are the
+// Checklists tab.
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
-async function openSettings() {
-  const body = $('#setBody');
-  const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
-  const lockRow = lockOn() || await lockAvail();
-  body.innerHTML = `
-    <div class="section">This device</div>
-    <div class="field"><label for="sDev">Device name (used for the sync file name)</label>
-      <input class="inp" id="sDev" value="${esc(S.device)}" autocomplete="off"><div class="hint">File: <span id="sDevFile">${esc(fileName())}</span>. Give each device its own name.</div></div>
-    <div class="field"><span class="flabel">Theme</span><div class="seg" id="sTheme" role="tablist">${['system', 'light', 'dark'].map(t => `<button role="tab" data-t="${t}" aria-selected="${S.ui.theme === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>
-    ${lockRow ? lockSettings() : ''}
-    ${installEvt ? '<button class="btn block" id="sInstall">Install as app</button>' : ''}
-    <div class="section">Backup</div>
-    <div class="tools"><button class="btn" id="sExport">Download backup</button><button class="btn" id="sImport">Import file</button></div>
+let envInfo = {persisted: false, lockAvail: false};
+// Protected storage and the authenticator are asked once at boot and on the way to Settings.
+async function refreshEnv() {
+  let persisted = false;
+  try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false; } catch (e) {}
+  const la = await lockAvail();
+  if (persisted !== envInfo.persisted || la !== envInfo.lockAvail) { envInfo = {persisted, lockAvail: la}; if (curTab === 'settings' && !cur) render(); }
+}
+const setRow = (go, icon, title, sub, id) => `<button type="button" class="r" data-go="${go}" id="${id}"><span class="ico">${ic(icon)}</span><span class="t"><b>${title}</b><span>${sub}</span></span>${ic('next', 'chev')}</button>`;
+function syncSub() {
+  const {n} = syncState(), folder = dirHandle && dirHandle.name, changes = `${n} change${n === 1 ? '' : 's'}`;
+  if (!canFolder) return n ? `${changes} not pushed` : 'Push and pull files';
+  if (!folder) return 'Not connected';
+  return `${folder} · ${needReconnect || !folderOK ? 'paused' : n ? `${changes} waiting` : 'up to date'}`;
+}
+function settingsHtml() {
+  const themes = ['system', 'light', 'dark'].map(t => `<button role="tab" data-t="${t}" aria-selected="${S.ui.theme === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('');
+  return `${syncWarning()}
+    <div class="sechead"><span class="section">This device</span></div>
+    <div class="card rows">
+      ${setRow('dev', 'device', 'Device name', `${esc(S.device)} · writes ${esc(fileName())}`, 'sDevBtn')}
+      <div class="r"><span class="ico">${ic('sun')}</span><span class="t"><b>Theme</b></span><div class="seg sm" id="sTheme" role="tablist" aria-label="Theme">${themes}</div></div>
+      ${lockOn() || envInfo.lockAvail ? lockRows() : ''}
+      ${installEvt ? setRow('install', 'install', 'Install as app', `Adds ${esc(APP.name)} to your home screen`, 'sInstall') : ''}
+    </div>
+    <div class="sechead"><span class="section">Sync and backup</span></div>
+    <div class="card rows">
+      ${setRow('sync', 'cloud', 'Sync', esc(syncSub()), 'sSyncBtn')}
+      ${setRow('backup', 'download', 'Backup', 'Download a backup or import a file', 'sBackupBtn')}
+    </div>
+    <div class="sechead"><span class="section">About</span></div>
+    <div class="card rows" id="sAbout">
+      <div class="about"><img src="icon.svg" alt=""><div><b>${esc(APP.name)} ${APP_VERSION}</b><div class="byline start"><span class="mark" aria-hidden="true"></span>A Matsya Labs app</div></div></div>
+      <div class="ledger"><b>${ic('shield', 's')}Your lists stay yours</b>0 servers of ours · 0 analytics · 0 ads. Sync files go only to your ${canFolder ? 'folder' : 'cloud app'}; they are not encrypted.</div>
+      ${MAPS.map(m => `<div class="kv"><span>${esc(APP.maps[m])} on this device</span><span>${live(m).length}</span></div>`).join('')}
+      <div class="kv"><span>Protected storage</span><span>${envInfo.persisted ? 'yes' : 'not granted (sync regularly)'}</span></div>
+    </div>
+    <div class="card rows gap"><button type="button" class="r" data-go="wipe" id="sWipeBtn"><span class="ico danger">${ic('trash')}</span><span class="t"><b class="over">Delete all data</b><span>Every list, item and sync file</span></span>${ic('next', 'chev')}</button></div>
+    <div class="foot"><span class="mark" aria-hidden="true"></span>Made by Matsya Labs<span>Private apps that stay on your devices</span></div>`;
+}
+function bindSettings() {
+  $$('[data-go]', view).forEach(b => b.addEventListener('click', () => settingsGo(b.dataset.go)));
+  $('#sTheme', view).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.ui.theme = b.dataset.t; applyTheme(); save(); render(); });
+  bindLockSettings(view);
+}
+function settingsGo(g) {
+  if (g === 'sync') openSync();
+  else if (g === 'backup') openBackup();
+  else if (g === 'dev') { $('#sDev').value = S.device; $('#sDevFile').textContent = fileName(); openDlg($('#devDlg')); }
+  else if (g === 'wipe') openWipe();
+  else if (g === 'install' && installEvt) { installEvt.prompt(); installEvt = null; render(); }
+}
+$('#sDev').addEventListener('input', e => { S.device = e.target.value.trim() || guessDevice(); $('#sDevFile').textContent = fileName(); save(); });
+$('#sDev').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); closeDlg($('#devDlg')); } });
+$('#devDlg').addEventListener('close', () => render());
+// Backup: a page with Download backup and Import file; the import's result shows on the page.
+function openBackup() {
+  const body = $('#pageBody');
+  $('#pageTitle').textContent = 'Backup';
+  body.innerHTML = `<div class="card rows near">
+      <button type="button" class="r" id="sExport"><span class="ico">${ic('download')}</span><span class="t"><b>Download backup</b><span>A plain file of every list and item. Keep it out of the sync folder.</span></span></button>
+      <button type="button" class="r" id="sImport"><span class="ico">${ic('folder')}</span><span class="t"><b>Import file</b><span>Merges a backup or a sync file. Nothing is lost.</span></span></button></div>
     <div class="result" id="sRes" hidden></div>
-    ${MAPS.map(m => `<div class="kv"><span>${esc(APP.maps[m])} on this device</span><span>${live(m).length}</span></div>`).join('')}
-    <div class="kv"><span>Protected storage</span><span>${persisted ? 'yes' : 'not granted (sync regularly)'}</span></div>
-    <div class="kv"><span>Version</span><span>${APP_VERSION}</span></div>
-    <div class="section">Start fresh</div>
-    <div id="sWipe"></div>`;
-  $('#sDev', body).addEventListener('input', e => { S.device = e.target.value.trim() || guessDevice(); $('#sDevFile', body).textContent = fileName(); save(); });
-  $('#sTheme', body).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.ui.theme = b.dataset.t; applyTheme(); save(); $$('#sTheme button', body).forEach(x => x.setAttribute('aria-selected', x === b)); });
-  bindLockSettings(body);
-  const inst = $('#sInstall', body); if (inst) inst.onclick = async () => { installEvt.prompt(); installEvt = null; inst.remove(); };
+    <div class="banner info">${ic('info', 's')}<span>Lists and items are matched by ID and the later change wins, so an import never deletes anything.</span></div>`;
   $('#sExport', body).addEventListener('click', () => { const d = new Date(); download(new File([JSON.stringify(exportData(), null, 1)], `${APP.prefix}-backup-${slug(S.device)}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`, {type: 'application/json'})); });
   $('#sImport', body).addEventListener('click', () => { pullTarget = $('#sRes', body); $('#fileIn').click(); });
-  wipeIdle(body);
-  openDlg($('#settingsDlg'));
+  openDlg($('#pageDlg'));
 }
-// Delete all data asks first, in place of its button; Cancel puts the button back.
-function wipeIdle(body) {
-  const box = $('#sWipe', body);
-  box.innerHTML = '<button type="button" class="btn block danger" id="sWipeBtn">Delete all data</button>';
-  $('#sWipeBtn', box).onclick = () => askWipe(body);
+$('#pageDlg').addEventListener('close', () => { $('#pageBody').innerHTML = ''; pullTarget = null; render(); });
+// Delete all data: a sheet that says what goes and what stays; Undo can't bring files back, so it asks.
+async function openWipe() {
+  const h = canFolder ? (dirHandle || await store.get('dir')) : null;
+  $('#sWipe').innerHTML = `<p class="ask">Delete every list and item on this device${h ? ` and every ${esc(APP.prefix)}-*.json file in “${esc(h.name)}”` : ''}? The device name, theme, sync folder and app lock stay. This can't be undone. Download a backup first if you might want them.</p>`;
+  $('#sWipeRes').hidden = true;
+  openDlg($('#wipeDlg'));
 }
-async function askWipe(body) {
-  const box = $('#sWipe', body), h = canFolder ? (dirHandle || await store.get('dir')) : null;
-  box.innerHTML = `<p>Delete every list and item on this device${h ? ` and every ${esc(APP.prefix)}-*.json file in “${esc(h.name)}”` : ''}? This can't be undone. Download a backup first if you might want them.</p>
-    <div class="tools"><span class="spacer"></span><button type="button" class="btn" id="sWipeNo">Cancel</button><button type="button" class="btn danger strong" id="sWipeYes">Delete everything</button></div>`;
-  $('#sWipeNo', box).onclick = () => wipeIdle(body);
-  $('#sWipeYes', box).onclick = async () => {
-    try { const n = await wipeAll(); closeDlg($('#settingsDlg')); toast(`Deleted all data${n ? `, and ${n} sync file${n > 1 ? 's' : ''}` : ''}`); }
-    catch (e) { const r = $('#sRes', body); r.textContent = '⚠️ ' + (e.message || e); r.hidden = false; }
-  };
-}
+$('#sWipeYes').addEventListener('click', async () => {
+  if (!$('#wipeDlg').open) return;
+  try { const n = await wipeAll(); closeDlg($('#wipeDlg')); toast(`Deleted all data${n ? `, and ${n} sync file${n > 1 ? 's' : ''}` : ''}`); }
+  catch (e) { showResult($('#sWipeRes'), esc(e.message || e), true); }
+});
 // Start fresh: deletes this app's sync files in the connected folder (this device's and any other's, so
 // none brings the old records back), then empties both maps in IndexedDB. The folder goes first: when it
 // can't be opened, nothing is deleted. Device name, theme, sync folder and app lock stay. Returns the
@@ -1208,8 +1274,6 @@ async function wipeAll() {
   render();
   return files;
 }
-$('#settingsBtn').addEventListener('click', openSettings);
-$('#settingsDlg').addEventListener('close', () => { pullTarget = null; render(); });
 
 // System: the two media-specific theme-color metas keep their own colours, so the status bar follows the
 // phone's light and dark switch. Light or Dark: both metas get the page colour of the chosen theme.
@@ -1319,65 +1383,85 @@ document.addEventListener('visibilitychange', () => {
   if (veiled && Date.now() - hiddenAt < lockAfter()) { unlock(); return; }
   veiled = false; tryUnlock(false);
 });
-function lockSettings() {
+// The App lock row (a switch) and Lock after (in place, only while the lock is on) in Settings → This device.
+function lockRows() {
   const on = lockOn(), after = lockAfter();
-  return `<div class="field"><span class="flabel">App lock</span><div class="seg" id="sLock" role="tablist">${[['off', 'Off'], ['on', 'On']].map(([k, t]) => `<button role="tab" data-lock="${k}" aria-selected="${(k === 'on') === on}">${t}</button>`).join('')}</div>
-      <div class="hint">Asks for your fingerprint or phone screen lock when the app opens.</div><div class="err" id="sLockErr" role="alert"></div></div>
-    <div class="field" id="sAfterF"${on ? '' : ' hidden'}><span class="flabel">Lock after</span><div class="seg" id="sAfter" role="tablist">${LOCK_AFTER.map(([ms, t]) => `<button role="tab" data-after="${ms}" aria-selected="${ms === after}">${t}</button>`).join('')}</div>
-      <div class="hint">Time in the background before it asks again.</div></div>`;
+  return `<div class="r"><span class="ico">${ic('fingerprint')}</span><div class="t"><b id="sLockLbl">App lock</b><span>Fingerprint or screen lock when the app opens</span><div class="err" id="sLockErr" role="alert"></div></div><button type="button" class="switch" id="sLock" role="switch" aria-checked="${on}" aria-labelledby="sLockLbl"></button></div>
+    <div class="r" id="sAfterF"${on ? '' : ' hidden'}><span class="ico">${ic('hourglass')}</span><div class="t"><b>Lock after</b><span>Time in the background before it asks again</span><div class="seg sm" id="sAfter" role="tablist" aria-label="Lock after">${LOCK_AFTER.map(([ms, t]) => `<button role="tab" data-after="${ms}" aria-selected="${ms === after}">${t}</button>`).join('')}</div></div></div>`;
 }
+// The switch asks the phone (a new credential to turn it on, the stored one to turn it off); the Settings
+// view is rendered again afterwards, so it shows the state that holds.
 function bindLockSettings(body) {
-  const seg = $('#sLock', body); if (!seg) return;
-  const show = () => {
-    $$('#sLock button', body).forEach(x => x.setAttribute('aria-selected', String((x.dataset.lock === 'on') === lockOn())));
-    $$('#sAfter button', body).forEach(x => x.setAttribute('aria-selected', String(+x.dataset.after === lockAfter())));
-    $('#sAfterF', body).hidden = !lockOn();
-  };
-  seg.addEventListener('click', async e => {
-    const b = e.target.closest('button'); if (!b || lockBusy) return;
-    const want = b.dataset.lock === 'on'; if (want === lockOn()) return;
-    const err = $('#sLockErr', body); err.textContent = ''; lockBusy = true;
+  const sw = $('#sLock', body); if (!sw) return;
+  sw.addEventListener('click', async () => {
+    if (lockBusy) return;
+    const want = !lockOn(); let err = '';
+    lockBusy = true; sw.setAttribute('aria-checked', want);
     try {
       if (want) { S.ui.lock = {id: await lockCreate(), after: lockAfter()}; toast('App lock is on.'); }
       else if (await lockCheck()) { delete S.ui.lock; toast('App lock is off.'); }
       else throw new Error('Not verified');
       save();
-    } catch (e) { err.textContent = want ? 'The lock is not on: not confirmed.' : 'The lock stays on: not confirmed.'; }
+    } catch (e) { err = want ? 'The lock is not on: not confirmed.' : 'The lock stays on: not confirmed.'; }
     finally {
-      lockBusy = false; show();
+      lockBusy = false; render();
+      const box = $('#sLockErr'); if (box) box.textContent = err;
       if (lockOn() && document.visibilityState === 'hidden') lock();   // left during the prompt: Unlock on return
     }
   });
   $('#sAfter', body).addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !lockOn()) return;
-    S.ui.lock = {...S.ui.lock, after: +b.dataset.after}; save(); show();
+    S.ui.lock = {...S.ui.lock, after: +b.dataset.after}; save(); render();
   });
 }
 
 
 /* ===== [app] navigation ===== */
-// Tabs are not history entries: a tab root has history.state null, so Back there leaves the app. A list
-// screen lives in history as {scr: listId}, and a sheet pushes {scr, dlg} on top, so Back closes the sheet,
-// then the list (back to its tab), then leaves the app.
+// The guideline's Back: To-do has history.state null; Checklists and Settings are one entry {tab} above it
+// (switching between them replaces it); a checklist page is {tab: 'check', scr: listId}; a sheet or page
+// pushes {…, dlg} on top. So Back closes the top sheet or page, then the checklist page (to Checklists), then
+// goes from Checklists or Settings to To-do, then leaves the app. The open list tab is also kept in S.ui.tab
+// for a cold start; Settings is never stored and never opens after a reload.
+let tabBack = false, settling = false;
+function nav() {
+  const st = history.state || {};
+  cur = st.scr || null;
+  curTab = cur ? 'check' : st.tab === 'check' || (st.tab === 'settings' && !settling) ? st.tab : 'todo';
+  if (curTab !== 'settings' && S.ui.tab !== curTab && cur !== OLD_DUE) { S.ui.tab = curTab; save(); }
+}
+function goTab(t) {
+  if (cur) return;
+  if (t === curTab) { scrollTo(0, 0); return; }
+  const onTab = history.state && history.state.tab;
+  if (t === 'todo') { if (onTab) { tabBack = true; history.back(); } }
+  else if (onTab) history.replaceState({tab: t}, ''); else history.pushState({tab: t}, '');
+  curTab = t;
+  if (t === 'settings') refreshEnv(); else { S.ui.tab = t; save(); }
+  render(); scrollTo(0, 0);
+}
+$('#tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) goTab(b.dataset.tab); });
 function openList(id) {
-  history.pushState({scr: id}, ''); cur = id; render(); scrollTo(0, 0);
-  // An empty checklist starts with its add box focused; a watch and read list adds through +.
+  history.pushState({tab: 'check', scr: id}, ''); cur = id; curTab = 'check'; render(); scrollTo(0, 0);
+  // An empty checklist starts with its add box focused.
   const box = $('#addIn'); if (box && !itemsOf(id).length) box.focus();
 }
-// A tap on the open tab only scrolls to the top.
-function switchTab(t) {
-  if (t !== tabOfUi()) { S.ui.tab = t; save(); render(); }
-  scrollTo(0, 0);
-}
-$('#tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) switchTab(b.dataset.tab); });
-// Shortcut: the To-do tab with its add box focused. The query goes from the URL first, so a reload doesn't
+// Shortcut: the To-do tab with the new task sheet. The query goes from the URL first, so a reload doesn't
 // repeat it.
 function openShortcut() {
   history.replaceState(null, '', location.pathname);
-  cur = null; S.ui.tab = 'todo'; save();
+  cur = null; curTab = 'todo'; S.ui.tab = 'todo'; save();
   setTimeout(() => { openNew(); if (appLocked) lockFocus = $('#itTitle'); });   // locked: the focus waits for Unlock
 }
-addEventListener('popstate', () => { cur = (history.state && history.state.scr) || null; render(); });
+addEventListener('popstate', () => {
+  // A reload left a sheet's or Settings' entry on top: step back until a screen that opens by itself.
+  if (settling) { const s = history.state; if (s && (s.dlg || s.tab === 'settings')) { history.back(); return; } settling = false; nav(); render(); return; }
+  // A sheet closed itself; when its list went away under it (a merge), the page goes back to Checklists now.
+  if (dlgBack) { dlgBack = false; const s = history.state; if (s && s.scr && !s.dlg && !listOf(s.scr)) history.back(); return; }
+  if (tabBack) { tabBack = false; return; }
+  const d = dlgStack[dlgStack.length - 1];
+  if (d) { d.close(); return; }
+  nav(); render(); scrollTo(0, 0);
+});
 // After midnight Today, Overdue, the summary and the badge move on when the app comes back to the foreground.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && renderedDay && todayStr() !== renderedDay) render(); });
 // Closes a sheet and runs fn once its history entry is gone, so fn may push or replace entries safely.
@@ -1386,15 +1470,18 @@ function closeThen(d, fn) {
   else { closeDlg(d); fn(); }
 }
 $('#backBtn').addEventListener('click', () => history.back());
+$('#syncBtn').addEventListener('click', () => openSync());
 $('#newListBtn').addEventListener('click', () => openName('new'));
 $('#listMenuBtn').addEventListener('click', openMenu);
+// The Add button shrinks to its + while the page scrolls down and grows again on the way up.
+let lastY = 0;
+addEventListener('scroll', () => { const y = scrollY, small = y > 80 && y > lastY; $('#addBtn').classList.toggle('small', small); $('#newListBtn').classList.toggle('small', small); lastY = y; }, {passive: true});
 new ResizeObserver(() => document.documentElement.style.setProperty('--hdrh', $('header.top').offsetHeight + 'px')).observe($('header.top'));
 
 /* ===== [app] checklist ===== */
 function tick(id) {
   const it = S.items[id]; if (!it || it.deleted) return;
   if (isTodo(it)) { complete(id); return; }
-  if (isMedia(it)) { advance(id); return; }
   if (!isOpen(it)) { edit('items', id, {done: null}); return; }
   edit('items', id, {done: Date.now()});
   toast(`Got ${it.title}`, 'Undo', () => { if (S.items[id]) edit('items', id, {done: null}); });
@@ -1437,21 +1524,8 @@ function complete(id) {
   edit('items', id, {done: Date.now()});
   toast(`Done: ${it.title}`, 'Undo', () => { if (live()) edit('items', id, {done: null}); });
 }
-// A media tap moves the title one step on: Want → Doing (toast with Undo), Doing → Done and the rate sheet,
-// whose closing toasts with Undo (status, done and rating back in one write). In Done a tap opens the rate
-// sheet only. A status of a newer build writes nothing.
-function advance(id) {
-  const it = S.items[id], s = statusOf(it), next = nextStatus(s);
-  if (s === 'done') { openRate(id); return; }
-  if (!next) { toast(NEWER); return; }
-  const undo = prev => () => { if (S.items[id] && !S.items[id].deleted) edit('items', id, prev); };
-  const w = typeOfList(it.list).words;
-  if (next === 'doing') { edit('items', id, {status: 'doing'}); toast(`${w.doing}: ${it.title}`, 'Undo', undo({status: s})); return; }
-  edit('items', id, {status: 'done', done: Date.now()});
-  openRate(id, () => { const r = S.items[id].rating; toast(`${w.done}: ${it.title}${okRating(r) ? ` ${starText(r)}` : ''}`, 'Undo', undo({status: s, done: it.done ?? null, rating: it.rating ?? null})); });
-}
 // Adds an item from a checklist's add box: a title already open there is not added twice; a ticked one is
-// unticked, without its old date. Tasks and titles are added through the item sheet (openNew).
+// unticked, without its old date. Tasks are added through the item sheet (openNew).
 function addTitle(raw) {
   const title = norm(raw); if (!title) return false;
   const l = listOf(cur); if (!l || l.kind !== 'check') return false;
@@ -1494,8 +1568,6 @@ view.addEventListener('contextmenu', e => {
 view.addEventListener('click', e => {
   const chip = e.target.closest('#sugg [data-label]');
   if (chip) { const inp = $('#addIn'); addTitle(chip.dataset.label); inp.value = ''; inp.focus(); showSugg(); return; }
-  const tab = e.target.closest('#mfilter [data-s]');
-  if (tab) { (S.ui.show || (S.ui.show = {}))[cur] = tab.dataset.s; save(); render(); return; }
   const b = e.target.closest('[data-do]'); if (!b || lpGuard) return;
   const li = b.closest('li'), id = li && li.dataset.id;
   const a = b.dataset.do;
@@ -1538,16 +1610,14 @@ let itemId = null;
 // daysTouched: a weekday was tapped (or the rule has its own days); until then the weekday follows the date.
 let repLocked = false, repTouched = false, daysTouched = false, sheetIt = null;
 $('#wkdays').innerHTML = DOW.map((d, k) => `<button type="button" class="mini" data-wd="${k + 1}" aria-label="${DOW_LONG[k]}" aria-pressed="false">${d[0]}</button>`).join('');
-// + on the To-do tab (a task) or on a watch and read list (a title): the item sheet, empty, with Add and Add
-// another; the title has the focus, so the keyboard is up. A new title gets the open tab's status and the
-// type of the list's newest title.
-let newKind = null;   // 'todo' | 'media' while the sheet adds, null while it edits
+// New task on the To-do tab: the item sheet, empty, with Add and Add another; the title has the focus, so the
+// keyboard is up.
+let newKind = null;   // 'todo' while the sheet adds a task, null while it edits
 function openNew() {
-  const l = listOf(cur), media = !!l && l.kind === 'media'; if (cur && !media) return;
-  newKind = media ? 'media' : 'todo';
-  const blank = media ? {list: cur, title: '', status: showOf(cur)} : {list: TODO_ID, title: '', due: '', time: '', rep: null};
-  fillItem(blank, newKind, true);
-  $('#itemHead').textContent = media ? `New ${typeOfList(cur).noun}` : 'New task';
+  if (cur) return;
+  newKind = 'todo';
+  fillItem({list: TODO_ID, title: '', due: '', time: '', rep: null}, 'todo', true);
+  $('#itemHead').textContent = 'New task';
   openDlg($('#itemDlg')); $('#itTitle').focus();
 }
 function openItem(id) {
@@ -1562,12 +1632,13 @@ function fillItem(it, kind, adding) {
   $('#itDelete').hidden = adding; $('#itAddMore').hidden = !adding; $('#itSave').textContent = adding ? 'Add' : 'Save';
   $('#itTitleLbl').textContent = adding ? 'Title' : 'Name';
   $('#itTitle').value = it.title; $('#itNote').value = it.note || ''; $('#itErr').textContent = ''; $('#repErr').textContent = '';
-  const todo = kind === 'todo', media = kind === 'media', dated = todo || kind === 'check';
-  // A checklist item gets Date and Time (it then shows in To-do), no repeat.
-  $('#todoFields').hidden = !dated; $('#repField').hidden = !todo; $('#itDueHint').hidden = todo; $('#mediaFields').hidden = !media;
+  const todo = kind === 'todo', dated = todo || kind === 'check';
+  // A checklist item gets Date and Time (it then shows in To-do), no repeat. The note sits under More details,
+  // open when the record has one.
+  $('#todoFields').hidden = !dated; $('#repField').hidden = !todo; $('#itDueHint').hidden = todo;
   $('#itemHead').textContent = todo ? 'Task' : 'Item';
-  if (media) openMediaFields(it);
-  $('#itStatusField').hidden = adding; if (adding) $('#itStarsField').hidden = true;
+  $('#itDelete').setAttribute('aria-label', todo ? 'Delete task' : 'Delete item');
+  $('#itMore').open = !!(it.note || '').trim(); moreUi();
   if (dated) {
     const rep = it.rep || null, T = todayStr();
     repLocked = !!rep && !knownUnit(rep.unit); repTouched = false; daysTouched = !!(rep && rep.days && rep.days.length);
@@ -1664,73 +1735,23 @@ function todoFields(it) {
   }
   return {due, time, rep};
 }
-// Media fields: each control starts from the stored value and is written only once it was used, so a status
-// or rating of a newer build is shown without a selection and kept. The type is the list's: no control.
-let mSheet = null;
-function segSel(box, v) { $$('[role="tab"]', $(box)).forEach(b => b.setAttribute('aria-selected', (b.dataset.t || b.dataset.s) === v)); }
-const starButtons = () => Array.from({length: MAX_STARS}, (_, k) => `<button type="button" data-star="${k + 1}" aria-label="${k + 1} star${k ? 's' : ''}" aria-pressed="false"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></button>`).join('');
-$('#itStars').innerHTML = starButtons(); $('#rateStars').innerHTML = starButtons();
-// Fills the stars up to n and presses the n-th (0: none).
-function paintStars(box, n) { $$('[data-star]', box).forEach(b => { const k = +b.dataset.star; b.classList.toggle('on', k <= n); b.setAttribute('aria-pressed', k === n); }); }
-function openMediaFields(it) {
-  const s = statusOf(it);
-  const t = typeOfList(it.list);
-  mSheet = {status: s, rating: it.rating ?? null, touched: {}};
-  $$('#itStatus [data-s]').forEach(b => { b.textContent = t.words[b.dataset.s]; });
-  segSel('#itStatus', s);
-  paintStars($('#itStars'), okRating(it.rating) ? it.rating : 0);
-  $('#itemHead').textContent = t.one;
-  const newer = !STATUS.includes(s) || (it.rating != null && !okRating(it.rating));
-  $('#mediaNewer').hidden = !newer; $('#mediaNewer').textContent = `${NEWER} to change this.`;
-  $('#itStarsField').hidden = s !== 'done';
-}
-$('#itStatus').addEventListener('click', e => {
-  const b = e.target.closest('[data-s]'); if (!b) return;
-  mSheet.status = b.dataset.s; mSheet.touched.status = true; segSel('#itStatus', mSheet.status); $('#itStarsField').hidden = mSheet.status !== 'done';
-});
-// Tapping the pressed star clears the rating.
-$('#itStars').addEventListener('click', e => {
-  const b = e.target.closest('[data-star]'); if (!b) return;
-  const n = +b.dataset.star; mSheet.rating = mSheet.rating === n ? null : n; mSheet.touched.rating = true;
-  paintStars($('#itStars'), mSheet.rating || 0);
-});
-// The media fields to write: only the used controls. Becoming Done stamps `done`, leaving Done clears it
-// and keeps the rating.
-function mediaFields(it) {
-  const f = {}, t = mSheet.touched;
-  if (t.rating) f.rating = mSheet.rating;
-  if (t.status) {
-    f.status = mSheet.status;
-    const was = statusOf(it) === 'done', now = mSheet.status === 'done';
-    if (now && !was) f.done = Date.now(); else if (was && !now) f.done = null;
-  }
-  return f;
-}
-// Adds a task or a title from the sheet: a task on top of the open tasks (duplicates allowed); a title on top
-// of its tab, not twice with the same type (the book and the film of one story are two titles). Another
-// keeps the sheet open for the next one, with the date, time and type kept. Returns false with the error
-// shown when the sheet can't be added.
+// More details says what it holds: the note, or "Note" while there is none.
+function moreUi() { $('#itMoreSum').textContent = $('#itNote').value.trim() || 'Note'; }
+$('#itNote').addEventListener('input', moreUi);
+// Adds a task from the sheet, on top of the open tasks (duplicates allowed). Another keeps the sheet open for the
+// next one, with the date and time kept and the repeat back to Never. Returns false with the error shown when
+// the sheet can't be added.
 function addFromSheet(another) {
-  const title = norm($('#itTitle').value), media = newKind === 'media';
-  if (media && !listOf(cur)) { closeDlg($('#itemDlg')); return false; }   // the list went away meanwhile (a merge)
-  if (!title) { $('#itErr').textContent = `Give the ${media ? typeOfList(cur).noun : 'task'} a name.`; $('#itTitle').focus(); return false; }
+  const title = norm($('#itTitle').value);
+  if (!title) { $('#itErr').textContent = 'Give the task a name.'; $('#itTitle').focus(); return false; }
   const note = $('#itNote').value.trim();
-  if (media) {
-    // `type` on the title too, for a device still on 2.1 (which shows a title's own type).
-    const its = itemsOf(cur), k = tkey(title), type = listType(S.lists[cur]), show = showOf(cur);
-    const same = its.find(i => tkey(i.title) === k);
-    if (same) { $('#itErr').textContent = `${same.title} is already on the list.`; return false; }
-    const first = its.find(i => tabOf(i) === show);
-    put('items', {list: cur, title, note, done: show === 'done' ? Date.now() : null, order: between(null, first ? first.order : null), type, status: show, rating: null});
-  } else {
-    const t = todoFields({due: '', rep: null}); if (!t) return false;
-    ensureTodoList();
-    const first = todoItems().filter(isOpen).sort(byOrder)[0];
-    put('items', {list: TODO_ID, title, note, done: null, order: between(null, first ? first.order : null), ...t, log: []});
-  }
+  const t = todoFields({due: '', rep: null}); if (!t) return false;
+  ensureTodoList();
+  const first = todoItems().filter(isOpen).sort(byOrder)[0];
+  put('items', {list: TODO_ID, title, note, done: null, order: between(null, first ? first.order : null), ...t, log: []});
   if (!another) { closeDlg($('#itemDlg')); return true; }
   toast(`Added ${title}`);
-  $('#itTitle').value = ''; $('#itNote').value = ''; $('#itErr').textContent = ''; $('#repErr').textContent = '';
+  $('#itTitle').value = ''; $('#itNote').value = ''; moreUi(); $('#itErr').textContent = ''; $('#repErr').textContent = '';
   $('#rep-').checked = true; repTouched = false; repUi();
   $('#itTitle').focus();
   return true;
@@ -1740,8 +1761,8 @@ function addFromSheet(another) {
 function saveItem() {
   if (!$('#itemDlg').open) return;
   if (newKind) { addFromSheet(false); return; }
-  const it = S.items[itemId], todo = isTodo(it), media = isMedia(it), title = norm($('#itTitle').value);
-  if (!title) { $('#itErr').textContent = `Give the ${todo ? 'task' : media ? typeOfList(it.list).noun : 'item'} a name.`; return; }
+  const it = S.items[itemId], todo = isTodo(it), title = norm($('#itTitle').value);
+  if (!title) { $('#itErr').textContent = `Give the ${todo ? 'task' : 'item'} a name.`; return; }
   let f = {title, note: $('#itNote').value.trim()};
   if (todo) {
     const t = todoFields(it); if (!t) return;
@@ -1751,9 +1772,8 @@ function saveItem() {
   } else if (isCheck(it)) {
     const {due, time} = todoFields(it); f = {...f, due, time};
   }
-  if (media) f = {...f, ...mediaFields(it)};
   closeDlg($('#itemDlg'));
-  const val = (r, k) => k === 'rep' || k === 'last' ? canon(r[k] || null) : k === 'status' ? statusOf(r) : (r[k] ?? '');
+  const val = (r, k) => k === 'rep' || k === 'last' ? canon(r[k] || null) : (r[k] ?? '');
   if (Object.keys(f).some(k => val(f, k) !== val(it, k))) edit('items', itemId, f);
 }
 $('#itSave').addEventListener('click', saveItem);
@@ -1767,46 +1787,15 @@ $('#itDelete').addEventListener('click', () => {
 });
 ['itTitle', 'itNote'].forEach(f => $('#' + f).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveItem(); } }));
 
-/* ===== [app] rate sheet ===== */
-// Opens after a tap moves a title to Done (with `after`, the toast once it closes) and on a tap in Done.
-// A star writes the rating when it differs; Skip, Back and the backdrop write nothing.
-let rateId = null, rateAfter = null;
-function openRate(id, after = null) {
-  const it = S.items[id]; rateId = id; rateAfter = after;
-  $('#rateTitle').textContent = it.title; $('#rateBack').textContent = `Back to ${typeOfList(it.list).words.doing}`;
-  paintStars($('#rateStars'), okRating(it.rating) ? it.rating : 0);
-  openDlg($('#rateDlg'));
-}
-$('#rateStars').addEventListener('click', e => {
-  const b = e.target.closest('[data-star]'); if (!b || !$('#rateDlg').open) return;
-  const n = +b.dataset.star;
-  if (S.items[rateId].rating !== n) edit('items', rateId, {rating: n});
-  closeDlg($('#rateDlg'));
-});
-$('#rateSkip').addEventListener('click', () => closeDlg($('#rateDlg')));
-// Back to Doing: no "Done:" toast; the rating stays (leaving Done keeps it). Undo writes back only status and done.
-$('#rateBack').addEventListener('click', () => {
-  if (!$('#rateDlg').open) return;
-  const id = rateId; rateAfter = null; closeDlg($('#rateDlg'));
-  const it = S.items[id]; if (it.deleted || statusOf(it) !== 'done') return;
-  const prev = it.done ?? null;
-  edit('items', id, {status: 'doing', done: null});
-  toast(`${typeOfList(it.list).words.doing}: ${it.title}`, 'Undo', () => { if (!S.items[id].deleted) edit('items', id, {status: 'done', done: prev}); });
-});
-$('#rateDlg').addEventListener('close', () => { const f = rateAfter; rateAfter = null; if (f) f(); });
-
 /* ===== [app] list sheets: new, rename, copy, colour, menu, delete ===== */
 let nameMode = null;
-// New list makes a list of the open tab's kind; Rename and Copy keep the kind.
+// New list makes a checklist; Rename and Copy keep the kind.
 function openName(mode) {
   const l = listOf(cur); if (mode !== 'new' && !l) return;
   nameMode = mode;
   $('#nameTitle').textContent = {new: 'New list', rename: 'Rename list', copy: 'Copy list'}[mode];
   $('#nameSave').textContent = {new: 'Create', rename: 'Save', copy: 'Copy'}[mode];
   const inp = $('#nameIn'); inp.value = mode === 'new' ? '' : mode === 'copy' ? `${l.name} copy` : l.name; $('#nameErr').textContent = '';
-  // A new watch and read list asks its type too, Movies first.
-  const typed = mode === 'new' && tabOfUi() === 'media';
-  $('#nameTypeField').hidden = !typed; if (typed) segSel('#nameType', 'movie');
   openDlg($('#nameDlg')); inp.focus(); if (mode !== 'new') inp.select();
 }
 function saveName() {
@@ -1816,41 +1805,33 @@ function saveName() {
   closeThen($('#nameDlg'), () => {
     if (mode === 'new') {
       const ls = allLists();
-      const kind = tabOfUi(), type = kind === 'media' ? $('#nameType [aria-selected="true"]').dataset.t : null;
-      openList(put('lists', {name, kind, ...(type && {type}), color: freeColor(), order: between(ls.length ? ls[ls.length - 1].order : null, null)}).id);
+      openList(put('lists', {name, kind: 'check', color: freeColor(), order: between(ls.length ? ls[ls.length - 1].order : null, null)}).id);
     } else if (mode === 'rename' && src) {
       if (src.name !== name) edit('lists', src.id, {name});
     } else if (mode === 'copy' && src) copyList(src, name);
   });
 }
-// A fresh copy right after the source on its tab, in a colour of its own; the source is not written. A
-// checklist copies every item unticked and without dates; a media list copies every title back to Want, unrated.
+// A fresh copy right after the source, in a colour of its own; the source is not written. Every item is copied
+// unticked and without dates.
 function copyList(src, name) {
   const ls = allLists(), i = ls.findIndex(x => x.id === src.id), next = ls[i + 1];
-  const type = src.kind === 'media' ? listType(src) : null;
-  const c = put('lists', {name, kind: src.kind, ...(type != null && {type}), color: freeColor(), order: between(src.order, next ? next.order : null)});
+  const c = put('lists', {name, kind: src.kind, color: freeColor(), order: between(src.order, next ? next.order : null)});
   if (!fits(c.order, src.order, next ? next.order : null)) { const ids = ls.map(x => x.id); ids.splice(i + 1, 0, c.id); place('lists', ids, c.id); }
-  for (const it of itemsOf(src.id)) {
-    if (src.kind === 'media') put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order, ...(knownType(type) && {type}), status: 'want', rating: null});
-    else put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order});
-  }
-  history.replaceState({scr: c.id}, ''); cur = c.id; render(); scrollTo(0, 0);
+  for (const it of itemsOf(src.id)) put('items', {list: c.id, title: it.title, note: it.note || '', done: null, order: it.order});
+  history.replaceState({tab: 'check', scr: c.id}, ''); cur = c.id; render(); scrollTo(0, 0);
   toast(`Copied to ${name}`);
 }
 $('#nameSave').addEventListener('click', saveName);
-$('#nameType').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) segSel('#nameType', b.dataset.t); });
 $('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveName(); } });
+// ⋮ on a checklist page: grouped icon rows (guideline menu), Delete list last in red.
 function openMenu() {
   const l = listOf(cur); if (!l) return;
   const got = itemsOf(l.id).filter(i => !isOpen(i)).length;
+  const mi = (m, icon, text, cls = '', off = false) => `<button type="button" class="mitem${cls}" data-m="${m}"${off ? ' disabled' : ''}>${ic(icon)}${text}</button>`;
   $('#menuTitle').textContent = l.name;
-  $('#menuBody').innerHTML = `<div class="stack">
-    <button type="button" class="btn block" data-m="rename">Rename</button>
-    <button type="button" class="btn block" data-m="color">Colour</button>
-    ${l.kind === 'media' ? `<button type="button" class="btn block" data-m="type">Type: ${typeInfo(listType(l)).many}</button>` : ''}
-    <button type="button" class="btn block" data-m="copy">Copy list</button>
-    ${l.kind === 'check' ? `<button type="button" class="btn block" data-m="uncheck"${got ? '' : ' disabled'}>Uncheck all</button>` : ''}
-    <button type="button" class="btn block danger" data-m="delete">Delete list</button></div>`;
+  $('#menuBody').innerHTML = `<div class="mgroup">${mi('rename', 'pencil', 'Rename')}${mi('color', 'drop', 'Colour')}</div>
+    <div class="mgroup">${mi('copy', 'copy', 'Copy list')}${mi('uncheck', 'undo', 'Uncheck all', '', !got)}</div>
+    <div class="mgroup">${mi('delete', 'trash', 'Delete list', ' danger')}</div>`;
   openDlg($('#menuDlg'));
 }
 $('#menuBody').addEventListener('click', e => {
@@ -1859,21 +1840,14 @@ $('#menuBody').addEventListener('click', e => {
   if (m === 'rename' || m === 'copy') closeThen(d, () => openName(m));
   else if (m === 'color') closeThen(d, openColors);
   else if (m === 'uncheck') { closeDlg(d); uncheckAll(); }
-  // Type: the three types in place of the menu; a tap writes only a different type.
-  else if (m === 'type' && l) {
-    const t = listType(l);
-    $('#menuBody').innerHTML = `<div class="stack">${TYPE_KEYS.map(k => `<button type="button" class="btn block" data-m="settype" data-t="${k}" aria-pressed="${k === t}">${TYPES[k].many}${k === t ? ' ✓' : ''}</button>`).join('')}</div>`;
-  }
-  else if (m === 'settype' && l) { closeDlg(d); if (l.type !== b.dataset.t) edit('lists', l.id, {type: b.dataset.t}); }
   else if (m === 'delete' && l) {
     const n = itemsOf(l.id).length;
-    const what = l.kind === 'media' ? 'title' : 'item';
-    $('#menuBody').innerHTML = `<p>Delete “${esc(l.name)}”${n ? ` and its ${n} ${what}${n > 1 ? 's' : ''}` : ''}?</p>
-      <div class="tools"><span class="spacer"></span><button type="button" class="btn" data-m="cancel">Cancel</button><button type="button" class="btn danger strong" data-m="confirm">Delete</button></div>`;
+    $('#menuBody').innerHTML = `<p class="ask">Delete “${esc(l.name)}”${n ? ` and its ${n} item${n > 1 ? 's' : ''}` : ''}?</p>
+      <div class="tools"><span class="spacer"></span><button type="button" class="btn ghost" data-m="cancel">Cancel</button><button type="button" class="btn danger strong" data-m="confirm">Delete</button></div>`;
   }
   else if (m === 'cancel') closeDlg(d);
   // Only the list gets a tombstone; its items hide with it, and Undo brings them back as they were.
-  // Render sends the screen back to its tab once the list is gone.
+  // Render sends the screen back to Checklists once the list is gone.
   else if (m === 'confirm' && l) closeThen(d, () => {
     const prev = remove('lists', l.id); if (!prev) return;
     toast(`Deleted ${prev.name}`, 'Undo', () => { const {deleted, ...r} = S.lists[prev.id]; put('lists', r); });
@@ -1885,7 +1859,7 @@ $('#menuBody').addEventListener('click', e => {
 function openColors() {
   const l = listOf(cur); if (!l) return;
   const c = colorOf(l);
-  $('#colorBody').innerHTML = COLOR_KEYS.map(k => `<button type="button" class="swatch" role="radio" data-color="${k}" aria-checked="${k === c}" aria-label="${colorLabel(k)}"></button>`).join('');
+  $('#colorBody').innerHTML = COLOR_KEYS.map(k => `<button type="button" class="swatch" role="radio" data-color="${k}" aria-checked="${k === c}"><span class="disc">${ic('list')}</span>${colorLabel(k)}</button>`).join('');
   openDlg($('#colorDlg'));
 }
 $('#colorBody').addEventListener('click', e => {
@@ -1894,10 +1868,10 @@ $('#colorBody').addEventListener('click', e => {
   if (l && l.color !== b.dataset.color) edit('lists', l.id, {color: b.dataset.color});
 });
 
-/* ===== [app] drag: reorder list cards and open items by their grip ===== */
+/* ===== [app] drag: reorder checklist rows and open items by their grip ===== */
 const DRAG_SLOP = 4;     // px the finger moves before edge scrolling starts
 const DRAG_EDGE = 56;    // px from the top (below header or add box) or bottom edge that scrolls the page
-const DRAG_SPEED = 6;    // px of finger depth in the edge zone per px scrolled per frame
+const DRAG_SPEED = 6;    // px of finger depth in the edge zone per px scrolled per 1/120 s (the Pixel's frame, so its feel is as in 2.x)
 // Only the grip has touch-action:none, so a swipe anywhere else still scrolls.
 view.addEventListener('pointerdown', e => {
   const g = e.target.closest('.grip'); if (!g || e.button > 0 || dragging) return;
@@ -1905,8 +1879,8 @@ view.addEventListener('pointerdown', e => {
   e.preventDefault();
   try { g.setPointerCapture(e.pointerId); } catch (_) {}
   const from = rows.indexOf(row);
-  // Rows shift by one pitch: the row's height plus the gap between cards (rows have none).
-  dragging = {row, ul, rows, from, to: from, pid: e.pointerId, y0: e.clientY, y: e.clientY, s0: scrollY, moved: false, h: row.offsetHeight + (parseFloat(getComputedStyle(ul).rowGap) || 0),
+  // Rows shift by one pitch, the row's height (rows in a card have no gap).
+  dragging = {row, ul, rows, from, to: from, pid: e.pointerId, y0: e.clientY, y: e.clientY, s0: scrollY, moved: false, h: row.offsetHeight,
     mids: rows.map(r => { const b = r.getBoundingClientRect(); return b.top + scrollY + b.height / 2; })};
   row.classList.add('dragging'); rows.forEach(r => { if (r !== row) r.classList.add('shift'); });
   dragging.raf = requestAnimationFrame(dragScroll);
@@ -1924,15 +1898,18 @@ function dragLayout() {
   });
 }
 // Near the top (below the header or add box) or the bottom edge (above the bottom bar) the page scrolls with
-// the finger.
-function dragScroll() {
+// the finger, by elapsed time and not by frames: the Pixel's 120 Hz speed at any frame rate.
+function dragScroll(now) {
   const d = dragging; if (!d) return;
-  if (d.moved) {
+  const dt = d.t ? Math.min(now - d.t, 50) / (1000 / 120) : 0; d.t = now;
+  if (d.moved && dt) {
     const top = ($('.addbar') || $('header.top')).getBoundingClientRect().bottom;
     const bottom = $('#tabbar').hidden ? innerHeight : $('#tabbar').getBoundingClientRect().top;
-    const v = d.y < top + DRAG_EDGE ? -Math.ceil((top + DRAG_EDGE - d.y) / DRAG_SPEED)
-      : d.y > bottom - DRAG_EDGE ? Math.ceil((d.y - bottom + DRAG_EDGE) / DRAG_SPEED) : 0;
-    if (v) { scrollBy(0, v); dragLayout(); }
+    const v = d.y < top + DRAG_EDGE ? -(top + DRAG_EDGE - d.y) / DRAG_SPEED
+      : d.y > bottom - DRAG_EDGE ? (d.y - bottom + DRAG_EDGE) / DRAG_SPEED : 0;
+    d.acc = (d.acc || 0) + v * dt;
+    const px = Math.trunc(d.acc);
+    if (px) { d.acc -= px; scrollBy(0, px); dragLayout(); }
   }
   d.raf = requestAnimationFrame(dragScroll);
 }
@@ -1966,12 +1943,21 @@ view.addEventListener('pointercancel', e => dragEnd(e, false));
     } else if (saved) lockedSchema = saved.schema ?? '?';
   } catch (e) { console.error(e); }
   applyTheme(); lockBoot();   // locks before the first render, in the chosen theme; the prompt runs while the boot goes on
+  // Where to start. A reload keeps its history entry: a checklist page or a list tab opens again; a sheet's or
+  // Settings' entry is stepped back from (settling), so Settings never opens on its own. A cold start opens
+  // the last list tab: Checklists gets its entry, so Back goes to To-do, as after a tap.
+  const st = history.state;
+  if (st && (st.dlg || st.tab === 'settings')) { settling = true; history.back(); }
+  else if (!st && !shortcut && tabOfUi() === 'check') history.pushState({tab: 'check'}, '');
+  nav();
   render();
+  refreshEnv();
   initFolder().catch(e => console.warn('Folder', e));
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e));
 })();
 // Test hook. Same name in every app built from the template, so the tests copy unchanged.
 window.__app = {get state() { return S; }, mergeData, exportData, put, remove, toast, render};
+
 </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
-  "name": "Lists – to-dos, checklists, watch list",
+  "name": "Lists – to-dos and checklists",
   "short_name": "Lists",
-  "description": "To-dos, checklists and a watch and read list. Offline and private.",
+  "description": "To-dos and checklists. Offline and private.",
   "start_url": "./",
   "scope": "./",
   "id": "./",
